@@ -7,7 +7,7 @@ on:
         description: "GPW, USA albo ALL"
         default: "GPW"
       strategia:
-        description: "vrf albo ema26 (odbicie od EMA26 z wolumenem 1h)"
+        description: "vrf | ema26 (odbicie od EMA26 z wolumenem 1h) | usa (wszystkie strategie na akcjach USA)"
         default: "vrf"
 
 jobs:
@@ -20,14 +20,16 @@ jobs:
           python-version: "3.11"
       - run: pip install -r requirements.txt
       - run: |
-          if [ "${{ inputs.strategia }}" = "ema26" ]; then
+          if [ "${{ inputs.strategia }}" = "usa" ]; then
+            python usa_strategie.py
+          elif [ "${{ inputs.strategia }}" = "ema26" ]; then
             python ema26_backtest.py ${{ inputs.market }}
           else
             python backtest.py ${{ inputs.market }}
           fi
       - name: Podsumowanie w zakladce Actions
         run: |
-          for f in results/summary_*.txt; do
+          for f in results/summary_*.txt results/usa_strategie.txt; do [ -f "$f" ] || continue;
             { echo '```'; cat "$f"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           done
       - uses: actions/upload-artifact@v4
