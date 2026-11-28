@@ -4,8 +4,11 @@ on:
   workflow_dispatch:
     inputs:
       market:
-        description: "GPW, USA albo ALL"
+        description: "vrf/ema26: GPW, USA, ALL | usa: USA, SP100, WIG20, MWIG40"
         default: "GPW"
+      strategia:
+        description: "vrf | ema26 (odbicie od EMA26 z wolumenem 1h) | usa (wszystkie strategie na akcjach USA) | wyprzedanie-test (próbny przebieg agenta)"
+        default: "vrf"
 
 jobs:
   backtest:
@@ -16,17 +19,20 @@ jobs:
         with:
           python-version: "3.11"
       - run: pip install -r requirements.txt
-      - run: python backtest.py ${{ inputs.market }}
-      - name: Wyslij podsumowanie na Telegram
-        env:
-          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      - run: |
+          if [ "${{ inputs.strategia }}" = "wyprzedanie-test" ]; then
+            python wyprzedanie_agent.py --scan
+          elif [ "${{ inputs.strategia }}" = "usa" ]; then
+            python usa_strategie.py ${{ inputs.market }}
+          elif [ "${{ inputs.strategia }}" = "ema26" ]; then
+            python ema26_backtest.py ${{ inputs.market }}
+          else
+            python backtest.py ${{ inputs.market }}
+          fi
+      - name: Podsumowanie w zakladce Actions
         run: |
-          for f in results/summary_*.txt; do
-            curl -s -X POST "https://api.telegram.org/bot${TELEGRAM_TOKEN}/sendMessage" \
-              --data-urlencode "chat_id=${TELEGRAM_CHAT_ID}" \
-              --data-urlencode "text=$(printf '<pre>%s</pre>' "$(cat "$f")")" \
-              --data-urlencode "parse_mode=HTML" > /dev/null
+          for f in results/summary_*.txt results/strategie_*.txt; do [ -f "$f" ] || continue;
+            { echo '```'; cat "$f"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           done
       - uses: actions/upload-artifact@v4
         with:

@@ -35,6 +35,10 @@ jobs:
         run: |
           git config user.name "vrf-bot"
           git config user.email "vrf-bot@users.noreply.github.com"
-          mkdir -p state
+          mkdir -p state alerts
           git add state/vrf_state.json
-          git diff --cached --quiet || (git commit -m "VRF state" && git push)
+          if [ -f alerts/alerts.jsonl ]; then git add alerts/alerts.jsonl; fi
+          git diff --cached --quiet && exit 0
+          git commit -m "VRF state"
+          git pull --rebase -q
+          git push
