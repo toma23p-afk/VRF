@@ -1,0 +1,42 @@
+name: WYPRZEDANIE agent
+
+on:
+  schedule:
+    # co 30 min od 15:00 do 23:30 UTC w dni robocze; agent sam pilnuje, by skanować raz po zamknięciu GPW i USA
+    - cron: "*/30 15-23 * * 1-5"
+  workflow_dispatch:
+    inputs:
+      scan:
+        description: "Wymuś przebieg (ostatnia sesja)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: wyprzedanie-agent
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r requirements.txt
+      - name: Agent
+        run: python wyprzedanie_agent.py ${{ inputs.scan && '--scan' || '' }}
+      - name: Zapis stanu
+        run: |
+          git config user.name "wyprzedanie-bot"
+          git config user.email "wyprzedanie-bot@users.noreply.github.com"
+          mkdir -p state alerts
+          if [ -f state/wyprzedanie_state.json ]; then git add state/wyprzedanie_state.json; fi
+          if [ -f alerts/wyprzedanie.jsonl ]; then git add alerts/wyprzedanie.jsonl; fi
+          git diff --cached --quiet && exit 0
+          git commit -m "WYPRZEDANIE state"
+          git pull --rebase -q
+          git push
