@@ -13,6 +13,10 @@ USA = [
     "AAPL", "MSFT", "NVDA", "AMZN", "GOOGL", "META", "TSLA", "AVGO", "AMD", "NFLX",
     "JPM", "BAC", "XOM", "CVX", "LLY", "UNH", "WMT", "COST", "ORCL", "PLTR",
     "MSTR", "RIVN", "HOOD", "COIN",
+    # rozszerzenie (XI 2026): duże, płynne spółki z różnych sektorów
+    "BRK-B", "V", "MA", "JNJ", "PG", "HD", "KO", "PEP", "MRK", "ABBV",
+    "CRM", "ADBE", "INTC", "QCOM", "CSCO", "DIS", "NKE", "BA", "CAT", "GS",
+    "MS", "PFE", "T", "VZ", "UBER", "MU",
 ]
 
 MARKETS = {
