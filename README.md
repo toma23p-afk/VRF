@@ -1,13 +1,13 @@
 # VRF – Wolumenowa Formacja Odwrócenia
 
-Agent wysyła na Telegram alerty kulminacji wolumenu na akcjach WIG20 i dużych spółkach z USA.
+Agent wykrywa kulminacje wolumenu na akcjach WIG20 i dużych spółkach z USA. Alerty trafiają do `alerts/alerts.jsonl`, skąd odczytuje je zadanie zaplanowane w Claude i wysyła powiadomienie. Telegram jest wyłączony (`TELEGRAM_ENABLED` w `config.py`).
 
 ## Reguły (świeca dzienna, zamknięta)
 **LONG (kulminacja sprzedaży)**
 - trend spadkowy: EMA9 < EMA26 i co najmniej 6 z ostatnich 10 zamknięć pod EMA26
 - świeca robi najniższy dołek z 10 sesji
 - zamknięcie w górnych 40% zakresu świecy
-- wolumen ≥ 2× średnia z 20 poprzednich sesji
+- wolumen ≥ 2× średnia z 20 sesji (`VOL_MODE`: `prev` – 20 poprzednich, `incl` – 20 ostatnich łącznie z dniem sygnału)
 
 **SHORT (kulminacja kupna)**: to samo w lustrzanym odbiciu.
 
@@ -18,6 +18,7 @@ Dopisek **KEY REVERSAL** pojawia się, gdy świeca ma niższy dołek i zamyka si
 |---|---|
 | 🟢/🔴 `VRF LONG/SHORT` | ok. 25 min po zamknięciu sesji (GPW i USA osobno) |
 | ✅ `VRF POTW` | w trakcie jednej z 3 kolejnych sesji cena wybija max (LONG) / min (SHORT) świecy sygnałowej. Alert podaje wejście, SL i cele 1R/2R/3R |
+| ⏳ `VRF wczesny` | w trakcie sesji: wolumen od otwarcia ≥ 2× średnia z 20 poprzednich sesji i pozostałe warunki spełnione na bieżącej świecy (`INTRADAY_ALERTS`) |
 | ⚪ `VRF anulowany` | cena przebiła świecę sygnałową w złą stronę, zanim przyszło potwierdzenie |
 
 Wszystkie parametry są w `config.py`.
@@ -34,5 +35,7 @@ Wszystkie parametry są w `config.py`.
 - SL zawsze za ekstremum świecy sygnałowej. Wynik liczony w R.
 - Wyjścia: cel 1R, 2R, 3R albo wyjście czasowe po 10 sesjach. Gdy SL i cel wypadają w tej samej świecy, liczony jest SL (wersja konserwatywna). Bez prowizji.
 - Osobny wiersz porównuje świece KEY z resztą.
+- Porównanie średniej wolumenu `prev` vs `incl` (10 lat) oraz wejścia **SESJA** – w trakcie dnia sygnału, na świecach 1h (Yahoo: ok. 2 lata).
+- Pobieranie danych po kolei z ponowieniem prób (wcześniej równoległe pobieranie gubiło spółki).
 
 Uwaga: backtest używa obecnego składu WIG20 (survivorship bias), więc wyniki mogą wyjść trochę zawyżone.

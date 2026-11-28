@@ -1,11 +1,15 @@
-"""Agent VRF – Wolumenowa Formacja Odwrócenia, alerty na Telegram.
+"""Agent VRF – Wolumenowa Formacja Odwrócenia, alerty na Telegram i do Claude.
 
 Uruchamiany co 15 min (GitHub Actions). W każdym przebiegu, osobno dla GPW i USA:
   1. Po zamknięciu sesji (raz dziennie) skanuje zamkniętą świecę dzienną -> alert "VRF".
   2. W trakcie kolejnych sesji pilnuje potwierdzenia (wybicie max/min świecy
      sygnałowej) -> alert "VRF POTW" z wejściem, SL i celami 1R/2R/3R.
   3. Sygnał wygasa po CONFIRM_BARS sesjach albo gdy cena przebije świecę w złą stronę.
+  4. (INTRADAY_ALERTS) W trakcie sesji: wczesny alert "VRF wczesny", gdy wolumen od otwarcia
+     przekroczy VOL_MULT × średnia z 20 poprzednich sesji, a pozostałe warunki są spełnione
+     na bieżącej świecy. To ostrzeżenie – sygnał ostateczny przychodzi po zamknięciu.
 Stan (oczekujące sygnały, daty skanów) trzymany w state/vrf_state.json.
+Każdy alert dopisywany jest też do alerts/alerts.jsonl – stamtąd czyta je zadanie w Claude.
 """
 import json
 import os
@@ -15,12 +19,13 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import requests
-import yfinance as yf
 
 import config as C
-from vrf_core import clean, detect
+from vrf_core import add_indicators, detect, download as dl, intraday_check
 
 STATE_FILE = Path(__file__).parent / "state" / "vrf_state.json"
+ALERTS_FILE = Path(__file__).parent / "alerts" / "alerts.jsonl"
+ALERTS_KEEP = 300  # tyle ostatnich alertów trzymamy w pliku
 SCAN_DELAY_MIN = 25  # Yahoo ma ~15 min opóźnienia dla GPW
 
 
@@ -28,7 +33,7 @@ SCAN_DELAY_MIN = 25  # Yahoo ma ~15 min opóźnienia dla GPW
 def load_state():
     if STATE_FILE.exists():
         return json.loads(STATE_FILE.read_text())
-    return {"scanned": {}, "pending": []}
+    return {"scanned": {}, "pending": [], "early": {}}
 
 
 def save_state(st):
@@ -36,10 +41,21 @@ def save_state(st):
     STATE_FILE.write_text(json.dumps(st, indent=2, ensure_ascii=False))
 
 
-def tg(msg: str):
+def log_alert(msg: str, kind: str):
+    """Dopisuje alert do alerts/alerts.jsonl (czytane przez zaplanowane zadanie w Claude)."""
+    ALERTS_FILE.parent.mkdir(exist_ok=True)
+    lines = ALERTS_FILE.read_text().splitlines() if ALERTS_FILE.exists() else []
+    plain = msg.replace("<b>", "").replace("</b>", "")
+    lines.append(json.dumps({"ts": datetime.now(ZoneInfo("UTC")).isoformat(timespec="seconds"),
+                             "kind": kind, "text": plain}, ensure_ascii=False))
+    ALERTS_FILE.write_text("\n".join(lines[-ALERTS_KEEP:]) + "\n")
+
+
+def tg(msg: str, kind: str = "info"):
     token, chat = os.getenv("TELEGRAM_TOKEN"), os.getenv("TELEGRAM_CHAT_ID")
     print(msg, "\n---")
-    if not token or not chat:
+    log_alert(msg, kind)
+    if not C.TELEGRAM_ENABLED or not token or not chat:
         return
     try:
         requests.post(f"https://api.telegram.org/bot{token}/sendMessage",
@@ -58,18 +74,7 @@ def fmt(x):
 
 
 def download(tickers, period):
-    data = yf.download(tickers, period=period, interval="1d", group_by="ticker",
-                       auto_adjust=False, progress=False, threads=True)
-    out = {}
-    for t in tickers:
-        try:
-            df = data[t] if len(tickers) > 1 else data
-            df = clean(df)
-            if len(df):
-                out[t] = df
-        except Exception:
-            pass
-    return out
+    return dl(tickers, period)
 
 
 def name(t):
@@ -113,10 +118,10 @@ def eod_scan(market, cfg, st, today):
         sl = r["Low"] if side == "LONG" else r["High"]
         arrow = "🟢" if side == "LONG" else "🔴"
         if side == "SHORT" and C.SHORT_MODE == "info":
-            tg(f"ℹ️ VRF SHORT (info, bez POTW) – {name(t)}: wolumen {r['vol_ratio']:.1f}× średniej, "
+            tg(kind="vrf", msg=f"ℹ️ VRF SHORT (info, bez POTW) – {name(t)}: wolumen {r['vol_ratio']:.1f}× średniej, "
                f"zamknięcie {fmt(r['Close'])}. W backteście GPW SHORT nie miał przewagi.")
             continue
-        tg(f"{arrow} <b>VRF {side}</b> {'(KEY REVERSAL) ' if r['key'] else ''}– <b>{name(t)}</b>\n"
+        tg(kind="vrf", msg=f"{arrow} <b>VRF {side}</b> {'(KEY REVERSAL) ' if r['key'] else ''}– <b>{name(t)}</b>\n"
            f"Kulminacja wolumenu: {r['vol_ratio']:.1f}× średniej 20 sesji\n"
            f"Zamknięcie {fmt(r['Close'])} ({r['close_pos']*100:.0f}% zakresu świecy)\n"
            f"Czekam na potwierdzenie: {'wybicie powyżej' if side=='LONG' else 'zejście poniżej'} "
@@ -148,15 +153,45 @@ def check_confirmations(market, st, today):
             sgn = 1 if p["side"] == "LONG" else -1
             k = C.MAIN_TARGET_R
             others = " | ".join(f"{x}R {fmt(entry+sgn*x*r)}" for x in (1, 2, 3) if x != k)
-            tg(f"✅ <b>VRF POTW {p['side']}</b> – <b>{name(p['ticker'])}</b> (świeca z {p['date']})\n"
+            tg(kind="potw", msg=f"✅ <b>VRF POTW {p['side']}</b> – <b>{name(p['ticker'])}</b> (świeca z {p['date']})\n"
                f"Wejście: {fmt(entry)} | teraz {fmt(last)}\nSL: {fmt(sl)} (ryzyko {r/entry*100:.1f}%)\n"
                f"🎯 <b>Cel {k}R: {fmt(entry+sgn*k*r)}</b>\nPośrednie: {others}")
             done.append(p)
         elif broken:
-            tg(f"⚪ VRF anulowany – {name(p['ticker'])} ({p['side']}, {p['date']}): "
+            tg(kind="anulowany", msg=f"⚪ VRF anulowany – {name(p['ticker'])} ({p['side']}, {p['date']}): "
                f"cena przebiła świecę sygnałową w złą stronę")
             done.append(p)
     st["pending"] = [p for p in st["pending"] if p not in done]
+
+
+# ---------- 4. wczesny alert w trakcie sesji ----------
+def intraday_scan(market, cfg, st, today):
+    early = st.setdefault("early", {})
+    sent = early.get(market, {})
+    if sent.get("date") != today:
+        sent = {"date": today, "tickers": []}
+    frames = download(cfg["tickers"], "6mo")
+    n = 0
+    for t, df in frames.items():
+        if t in sent["tickers"] or df.index[-1].date().isoformat() != today:
+            continue
+        d = add_indicators(df)
+        row = d.iloc[-1]
+        bar = df.iloc[-1]
+        side = intraday_check(row, float(bar["Volume"]), float(bar["High"]),
+                              float(bar["Low"]), float(bar["Close"]))
+        if side == 0 or (side == -1 and C.SHORT_MODE == "off"):
+            continue
+        ratio = float(bar["Volume"]) / float(row["vol_sma_prev"])
+        label = "LONG" if side == 1 else "SHORT"
+        tg(kind="wczesny", msg=f"⏳ <b>VRF wczesny {label}</b> – <b>{name(t)}</b>\n"
+           f"Wolumen od otwarcia: {ratio:.1f}× średniej z 20 poprzednich sesji\n"
+           f"Cena {fmt(float(bar['Close']))}, zakres dnia {fmt(float(bar['Low']))}–{fmt(float(bar['High']))}\n"
+           f"Świeca jeszcze otwarta – sygnał ostateczny po zamknięciu sesji.")
+        sent["tickers"].append(t)
+        n += 1
+    early[market] = sent
+    print(f"{market}: skan w trakcie sesji, wczesnych alertów {n}")
 
 
 # ---------- main ----------
@@ -175,6 +210,8 @@ def main():
 
         if in_session:
             check_confirmations(market, st, today)
+            if C.INTRADAY_ALERTS:
+                intraday_scan(market, cfg, st, today)
         if (after_close or force) and st["scanned"].get(market) != today:
             check_confirmations(market, st, today)  # domknięcie dnia przed skanem
             eod_scan(market, cfg, st, today)

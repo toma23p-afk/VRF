@@ -22,8 +22,15 @@ MARKETS = {
 }
 
 # --- Parametry formacji ---
-VOL_SMA = 20            # średnia wolumenu (bez bieżącej świecy)
-VOL_MULT = 2.0          # wolumen świecy >= VOL_MULT * SMA(20)
+VOL_SMA = 20            # średnia wolumenu z N sesji
+VOL_MULT = 2.0          # wolumen świecy >= VOL_MULT * średnia
+# Sposób liczenia średniej wolumenu:
+#   "prev" – średnia z 20 poprzednich sesji, bez dnia sygnału (wersja pierwotna)
+#   "incl" – średnia z 20 ostatnich sesji łącznie z dniem sygnału (ostrzejszy próg)
+VOL_MODE = "prev"
+# Wczesny alert w trakcie sesji: wolumen od otwarcia >= VOL_MULT * średnia z 20 poprzednich
+# sesji i pozostałe warunki spełnione na bieżącej (niezamkniętej) świecy.
+INTRADAY_ALERTS = True
 CLOSE_POS = 0.60        # LONG: zamknięcie w górnych 40% zakresu (>= 0.60); SHORT: <= 0.40
 EXTREME_LOOKBACK = 10   # świeca robi najniższy dołek / najwyższy szczyt z N sesji
 EMA_FAST = 9
@@ -33,6 +40,7 @@ TREND_MIN = 6
 CONFIRM_BARS = 3        # potwierdzenie: wybicie max/min świecy sygnałowej w ciągu N sesji
 
 # --- Alerty agenta ---
+TELEGRAM_ENABLED = False  # False: alerty tylko do alerts/alerts.jsonl (czyta je zadanie w Claude)
 # Backtest GPW 10 lat: LONG ma przewagę, SHORT ~0. Domyślnie tylko LONG.
 SHORT_MODE = "off"      # "off" – brak alertów SHORT | "info" – sam alert, bez POTW | "full" – jak LONG
 MAIN_TARGET_R = 3       # główny cel w alercie POTW
@@ -41,3 +49,4 @@ MAIN_TARGET_R = 3       # główny cel w alercie POTW
 BT_PERIOD = "10y"
 BT_TIME_EXIT = 10       # wyjście czasowe po N sesjach
 BT_TARGETS_R = [1, 2, 3]
+BT_INTRADAY_PERIOD = "730d"   # Yahoo daje świece 1h maks. za ~2 lata
