@@ -7,7 +7,7 @@ on:
         description: "vrf/ema26: GPW, USA, ALL | usa: USA, SP100, WIG20, MWIG40"
         default: "GPW"
       strategia:
-        description: "vrf | ema26 (odbicie od EMA26 z wolumenem 1h) | usa (wszystkie strategie na akcjach USA) | wyprzedanie-test (próbny przebieg agenta)"
+        description: "vrf | ema26 (odbicie od EMA26 z wolumenem 1h) | usa (wszystkie strategie na akcjach USA) | wyprzedanie-test (próbny przebieg agenta) | agenci-wstecz (wyniki agentów rok po roku)"
         default: "vrf"
 
 jobs:
@@ -20,7 +20,9 @@ jobs:
           python-version: "3.11"
       - run: pip install -r requirements.txt
       - run: |
-          if [ "${{ inputs.strategia }}" = "wyprzedanie-test" ]; then
+          if [ "${{ inputs.strategia }}" = "agenci-wstecz" ]; then
+            python agenci_wstecz.py
+          elif [ "${{ inputs.strategia }}" = "wyprzedanie-test" ]; then
             python wyprzedanie_agent.py --scan
           elif [ "${{ inputs.strategia }}" = "usa" ]; then
             python usa_strategie.py ${{ inputs.market }}
