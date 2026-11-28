@@ -6,6 +6,9 @@ on:
       market:
         description: "GPW, USA albo ALL"
         default: "GPW"
+      strategia:
+        description: "vrf albo ema26 (odbicie od EMA26 z wolumenem 1h)"
+        default: "vrf"
 
 jobs:
   backtest:
@@ -16,7 +19,12 @@ jobs:
         with:
           python-version: "3.11"
       - run: pip install -r requirements.txt
-      - run: python backtest.py ${{ inputs.market }}
+      - run: |
+          if [ "${{ inputs.strategia }}" = "ema26" ]; then
+            python ema26_backtest.py ${{ inputs.market }}
+          else
+            python backtest.py ${{ inputs.market }}
+          fi
       - name: Podsumowanie w zakladce Actions
         run: |
           for f in results/summary_*.txt; do
