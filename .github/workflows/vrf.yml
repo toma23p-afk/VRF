@@ -40,5 +40,9 @@ jobs:
           if [ -f alerts/alerts.jsonl ]; then git add alerts/alerts.jsonl; fi
           git diff --cached --quiet && exit 0
           git commit -m "VRF state"
-          git pull --rebase -q
-          git push
+          # drugi agent może zapisywać w tej samej chwili – ponów kilka razy
+          for i in 1 2 3 4 5; do
+            git pull --rebase -q && git push && exit 0
+            sleep $((i * 5))
+          done
+          exit 1
