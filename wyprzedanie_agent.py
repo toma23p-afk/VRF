@@ -8,6 +8,10 @@ Reguła (zwycięzca backtestu usa_strategie.py, XI 2026):
   WYJŚCIE  zamknięcie nad SMA5 (odbicie zrobione) albo zamknięcie po 10 sesjach
   Jedna pozycja naraz na spółkę.
 
+Drugi sygnał – tylko GPW (mWIG40), najstabilniejszy w backteście mWIG40:
+  RSI2     RSI(2) < 10 przy zamknięciu nad SMA200, bez SL, wyjście nad SMA5 albo po 10 sesjach.
+  Gdy w tym samym dniu pojawią się oba sygnały, pierwszeństwo ma CCI.
+
 Uniwersum: S&P 100 i mWIG40 (config.py). Agent działa raz dziennie po zamknięciu każdego rynku:
   1. dla sygnałów z poprzedniej sesji zapisuje wejście (otwarcie dzisiejszej sesji),
   2. dla otwartych pozycji sprawdza SL, wyjście nad SMA5 i limit 10 sesji -> alert o wyjściu,
@@ -36,12 +40,21 @@ ALERTS_KEEP = 300
 SCAN_DELAY_MIN = 25
 
 CCI_MAX = -200
-SL_ATR = 3.0
+RSI2_MAX = 10
 MAX_SESSIONS = 10
 
+# reguły: nazwa -> (warunek na świecy, SL w ATR albo None, opis do alertu)
+RULES = {
+    "CCI": (lambda b: b["cci"] < CCI_MAX and b["w1"] == 1, 3.0,
+            lambda b: f"CCI(20) {b['cci']:.0f} (< {CCI_MAX}), trend tygodniowy wzrostowy (EMA9 > EMA26)"),
+    "RSI2": (lambda b: b["rsi2"] < RSI2_MAX and b["Close"] > b["sma200"], None,
+             lambda b: f"RSI(2) {b['rsi2']:.1f} (< {RSI2_MAX}), zamknięcie nad SMA200 ({b['sma200']:.2f})"),
+}
+
 MARKETS = {
-    "USA": {"tickers": C.SP100, "tz": "America/New_York", "close": "16:00", "cur": "$"},
-    "GPW": {"tickers": [f"{t}.WA" for t in C.MWIG40], "tz": "Europe/Warsaw", "close": "17:05", "cur": "zł"},
+    "USA": {"tickers": C.SP100, "tz": "America/New_York", "close": "16:00", "cur": "$", "rules": ["CCI"]},
+    "GPW": {"tickers": [f"{t}.WA" for t in C.MWIG40], "tz": "Europe/Warsaw", "close": "17:05", "cur": "zł",
+            "rules": ["CCI", "RSI2"]},
 }
 
 
@@ -95,9 +108,11 @@ def process_market(market, cfg, st, today):
             continue  # jeszcze brak kolejnej sesji
         b = after.iloc[0]
         entry = float(b["Open"])
-        pos = {"market": market, "ticker": s["ticker"], "signal_date": s["date"],
+        rule = s.get("rule", "CCI")
+        sl_atr = RULES[rule][1]
+        pos = {"market": market, "ticker": s["ticker"], "rule": rule, "signal_date": s["date"],
                "entry_date": after.index[0].strftime("%Y-%m-%d"), "entry": entry,
-               "sl": entry - SL_ATR * s["atr"], "sessions": 0}
+               "sl": entry - sl_atr * s["atr"] if sl_atr else None, "sessions": 0}
         st["positions"].append(pos)
         st["signals"].remove(s)
 
@@ -112,7 +127,7 @@ def process_market(market, cfg, st, today):
             day = idx.strftime("%Y-%m-%d")
             p["sessions"] += 1   # dzień wejścia = sesja 1 (jak w backteście)
             reason, px = None, None
-            if float(b["Low"]) <= p["sl"]:
+            if p["sl"] is not None and float(b["Low"]) <= p["sl"]:
                 reason, px = "SL", min(float(b["Open"]), p["sl"]) if day != p["entry_date"] else p["sl"]
             elif float(b["Close"]) > float(b["sma5"]):
                 reason, px = "odbicie (zamknięcie nad SMA5)", float(b["Close"])
@@ -122,7 +137,7 @@ def process_market(market, cfg, st, today):
             if reason:
                 ret = (px / p["entry"] - 1) * 100
                 icon = "🔴" if reason == "SL" else ("✅" if ret > 0 else "⚪")
-                alert(f"{icon} WYPRZEDANIE WYJŚCIE – {name(p['ticker'])}: {reason}\n"
+                alert(f"{icon} WYPRZEDANIE WYJŚCIE [{p.get('rule', 'CCI')}] – {name(p['ticker'])}: {reason}\n"
                       f"Wejście {fmt(p['entry'])} {cur} ({p['entry_date']}) → wyjście {fmt(px)} {cur} ({day})\n"
                       f"Wynik: {ret:+.2f}% (bez kosztów)", "wyjscie")
                 st["closed"].append({**p, "exit_date": day, "exit": px, "reason": reason, "ret_pct": round(ret, 2)})
@@ -138,15 +153,21 @@ def process_market(market, cfg, st, today):
         b = bar_on(d, today)
         if b is None:
             continue
-        if not (b["cci"] < CCI_MAX and b["w1"] == 1) or np.isnan(b["atr"]):
+        if np.isnan(b["atr"]):
             continue
+        rule = next((r for r in cfg["rules"] if RULES[r][0](b)), None)
+        if rule is None:
+            continue
+        _, sl_atr, desc = RULES[rule]
         close, atr = float(b["Close"]), float(b["atr"])
-        st["signals"].append({"market": market, "ticker": t, "date": today, "atr": atr})
+        st["signals"].append({"market": market, "ticker": t, "rule": rule, "date": today, "atr": atr})
         hits += 1
-        alert(f"🟢 WYPRZEDANIE KUP – {name(t)} ({market})\n"
-              f"CCI(20) {b['cci']:.0f} (< {CCI_MAX}), trend tygodniowy wzrostowy (EMA9 > EMA26)\n"
+        sl_txt = (f"SL: wejście − {fmt(sl_atr * atr)} {cur} ({sl_atr:g} ATR) ≈ {fmt(close - sl_atr * atr)} {cur} "
+                  f"przy wejściu po cenie zamknięcia" if sl_atr else "SL: brak (jak w backteście – wyjście tylko nad SMA5 lub czasowe)")
+        alert(f"🟢 WYPRZEDANIE KUP [{rule}] – {name(t)} ({market})\n"
+              f"{desc(b)}\n"
               f"Zamknięcie {fmt(close)} {cur}. Kupno na otwarciu następnej sesji.\n"
-              f"SL: wejście − {fmt(SL_ATR * atr)} {cur} (3 ATR) ≈ {fmt(close - SL_ATR * atr)} {cur} przy wejściu po cenie zamknięcia\n"
+              f"{sl_txt}\n"
               f"Wyjście: pierwsze zamknięcie nad SMA5 (dziś {fmt(float(b['sma5']))}) albo po {MAX_SESSIONS} sesjach",
               "kup")
     print(f"{market}: {today} – nowych sygnałów {hits}, otwartych pozycji "
