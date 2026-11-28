@@ -422,6 +422,14 @@ def main():
     # roczne wyniki (TEST) najlepszych
     yearly = sel[sel.okres == "TEST"].groupby(["strategia", "strona", "rok"])["przewaga_%"].mean().unstack().round(2)
 
+    # konfiguracje stabilne: przewaga > 0 w TRAIN i w TEST, min. 100 transakcji w każdym okresie
+    stab = wide[(wide["n_TRAIN"] >= 100) & (wide["n_TEST"] >= 100)
+                & (wide["przewaga_%_TRAIN"] > 0) & (wide["przewaga_%_TEST"] > 0)
+                & (wide["t_TRAIN"] >= 2) & (wide["t_TEST"] >= 2)].copy()
+    stab = stab.sort_values("przewaga_na_sesję_%_TEST", ascending=False)[cols].head(25)
+    vrf_long = wide[(wide.strategia == "VRF") & (wide.strona == "LONG")][cols]
+    a = (stab.groupby("strategia").size().to_string())
+
     pd.set_option("display.width", 250)
     pd.set_option("display.max_columns", 30)
     pd.set_option("display.max_colwidth", 80)
@@ -429,7 +437,11 @@ def main():
     txt = (f"=== USA | {raw.__len__()} spółek | {C.BT_PERIOD} | koszt {KOSZT_PCT}% | TRAIN <= {SPLIT_YEAR} < TEST ===\n"
            "Najlepsza konfiguracja każdej strategii (wybór na TRAIN), posortowane wg przewagi na sesję w TEST:\n"
            + short.to_string(index=False)
-           + "\n\nPrzewaga nad dryfem w TEST wg lat (%, średnio na transakcję):\n" + yearly.to_string())
+           + "\n\nPrzewaga nad dryfem w TEST wg lat (%, średnio na transakcję):\n" + yearly.to_string()
+           + "\n\nKONFIGURACJE STABILNE (przewaga > 0 i t >= 2 w TRAIN i w TEST, n >= 100 w każdym):\n"
+           + (stab.rename(columns=lambda x: x.replace("_TRAIN", "_TR").replace("_TEST", "_TE")).to_string(index=False) if len(stab) else "brak")
+           + "\n\nVRF LONG – wszystkie warianty:\n"
+           + vrf_long.rename(columns=lambda x: x.replace("_TRAIN", "_TR").replace("_TEST", "_TE")).to_string(index=False))
     (OUT / "usa_strategie.txt").write_text(txt)
     print(txt)
 
