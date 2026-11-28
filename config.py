@@ -19,6 +19,25 @@ USA = [
     "MS", "PFE", "T", "VZ", "UBER", "MU",
 ]
 
+# S&P 100 (skład po rewizji z 6.03.2026: +MU, LRCX, AMAT, GEV; −PYPL, AIG, MET, TGT)
+SP100 = [
+    "AAPL", "ABBV", "ABT", "ACN", "ADBE", "AMAT", "AMD", "AMGN", "AMT", "AMZN", "AVGO", "AXP", "BA", "BAC",
+    "BK", "BKNG", "BLK", "BMY", "BRK-B", "C", "CAT", "CHTR", "CL", "CMCSA", "COF", "COP", "COST", "CRM",
+    "CSCO", "CVS", "CVX", "DE", "DHR", "DIS", "DUK", "EMR", "F", "FDX", "GD", "GE", "GEV", "GILD", "GM",
+    "GOOGL", "GS", "HD", "HON", "IBM", "INTC", "INTU", "ISRG", "JNJ", "JPM", "KO", "LIN", "LLY", "LMT",
+    "LOW", "LRCX", "MA", "MCD", "MDLZ", "MDT", "META", "MMM", "MO", "MRK", "MS", "MSFT", "MU", "NEE",
+    "NFLX", "NKE", "NOW", "NVDA", "ORCL", "PEP", "PFE", "PG", "PLTR", "PM", "QCOM", "RTX", "SBUX",
+    "SCHW", "SO", "SPG", "T", "TMO", "TMUS", "TSLA", "TXN", "UBER", "UNH", "UNP", "UPS", "USB", "V",
+    "VZ", "WFC", "WMT", "XOM",
+]
+
+# mWIG40 – skład z listopada 2026 (sprawdź po rewizjach GPW)
+MWIG40 = [
+    "ABE", "ACP", "APR", "ASB", "ASE", "ATT", "BFT", "BHW", "BNP", "CAR", "CBF", "CPS", "CRI", "DIA",
+    "DOM", "DVL", "EAT", "ENA", "GPP", "GPW", "ING", "JSW", "LBW", "MBR", "MIL", "MRB", "MUR", "NEU",
+    "NWG", "OPL", "PEP", "PXM", "RBW", "SNT", "TEN", "TXT", "VOX", "VRC", "WPL", "XTB",
+]
+
 MARKETS = {
     # godziny lokalne sesji, strefa czasowa, opóźnienie danych Yahoo (min)
     "GPW": {"tickers": GPW, "tz": "Europe/Warsaw", "open": "09:00", "close": "17:05"},

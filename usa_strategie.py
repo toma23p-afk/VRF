@@ -24,9 +24,10 @@ Metoda:
     (w hossie prawie każdy LONG zarabia – liczy się to, co ponad dryf)
   - w obrębie jednej konfiguracji na spółce trzymana jest maks. jedna pozycja naraz
 
-Użycie:  python usa_strategie.py
-Wynik:   results/usa_strategie.txt, results/usa_konfiguracje.csv, results/usa_transakcje_najlepsze.csv
+Użycie:  python usa_strategie.py [USA|SP100|WIG20|MWIG40]
+Wynik:   results/strategie_<zbiór>.txt oraz CSV z konfiguracjami i transakcjami
 """
+import sys
 from itertools import product
 from pathlib import Path
 
@@ -37,7 +38,7 @@ import config as C
 from vrf_core import detect as vrf_detect, download
 
 OUT = Path(__file__).parent / "results"
-KOSZT_PCT = 0.10
+KOSZT_PCT = 0.10     # nadpisywane wg zbioru w main()
 SPLIT_YEAR = 2021
 MIN_TRAIN = 100      # min. transakcji w TRAIN, by konfiguracja mogła wygrać
 
@@ -346,6 +347,15 @@ def s_wyprzedanie(t, d, A, out):
                 busy = k
 
 
+UNIVERSES = {
+    "USA": (C.USA, 0.10),
+    "SP100": (C.SP100, 0.10),
+    "WIG20": (C.GPW, 0.25),
+    "MWIG40": ([f"{t}.WA" for t in C.MWIG40], 0.25),
+}
+# zwycięzca z testu na 50 spółkach z USA (XI 2026)
+WINNER = ("WYPRZEDANIE", "LONG", "CCI | filtr W1 | SL 2.0 | H 10 | wyjście>SMA5 tak")
+
 STRATS = [s_ema, s_ema_opt, s_will, s_will_max, s_kanal, s_vsa, s_wyprzedanie]
 
 
@@ -374,8 +384,11 @@ def stats(g):
 
 
 def main():
+    global KOSZT_PCT
+    label = (sys.argv[1] if len(sys.argv) > 1 else "USA").upper()
+    tickers, KOSZT_PCT = UNIVERSES[label]
     OUT.mkdir(exist_ok=True)
-    raw = download(C.USA, C.BT_PERIOD, auto_adjust=True)
+    raw = download(tickers, C.BT_PERIOD, auto_adjust=True)
     drift = drift_table(raw)
     out = []
     for t, df in raw.items():
@@ -397,7 +410,7 @@ def main():
     allst = tr.groupby(keys).apply(stats).reset_index()
     wide = allst.pivot_table(index=["strategia", "strona", "konfiguracja"], columns="okres").reset_index()
     wide.columns = [f"{a}_{b}" if b else a for a, b in wide.columns]
-    wide.to_csv(OUT / "usa_konfiguracje.csv", index=False)
+    wide.to_csv(OUT / f"konfiguracje_{label}.csv", index=False)
 
     # najlepsza konfiguracja w każdej strategii i stronie – wybór WYŁĄCZNIE na TRAIN
     best = []
@@ -413,11 +426,11 @@ def main():
             "n_TEST", "trafność_%_TEST", "śr_zwrot_%_TEST", "PF_TEST", "przewaga_%_TEST", "t_TEST",
             "śr_sesji_TEST", "przewaga_na_sesję_%_TEST"]
     best = best[cols].sort_values("przewaga_na_sesję_%_TEST", ascending=False)
-    best.to_csv(OUT / "usa_najlepsze.csv", index=False)
+    best.to_csv(OUT / f"najlepsze_{label}.csv", index=False)
 
     # transakcje najlepszych konfiguracji
     sel = tr.merge(best[["strategia", "strona", "konfiguracja"]], on=["strategia", "strona", "konfiguracja"])
-    sel.to_csv(OUT / "usa_transakcje_najlepsze.csv", index=False)
+    sel.to_csv(OUT / f"transakcje_najlepsze_{label}.csv", index=False)
 
     # roczne wyniki (TEST) najlepszych
     yearly = sel[sel.okres == "TEST"].groupby(["strategia", "strona", "rok"])["przewaga_%"].mean().unstack().round(2)
@@ -428,21 +441,32 @@ def main():
                 & (wide["t_TRAIN"] >= 2) & (wide["t_TEST"] >= 2)].copy()
     stab = stab.sort_values("przewaga_na_sesję_%_TEST", ascending=False)[cols].head(25)
     vrf_long = wide[(wide.strategia == "VRF") & (wide.strona == "LONG")][cols]
-    a = (stab.groupby("strategia").size().to_string())
+    win = wide[(wide.strategia == WINNER[0]) & (wide.strona == WINNER[1]) & (wide.konfiguracja == WINNER[2])][cols]
+    wtr = tr[(tr.strategia == WINNER[0]) & (tr.strona == WINNER[1]) & (tr.konfiguracja == WINNER[2])]
+    wyear = wtr.groupby("rok").agg(n=("zwrot_%", "size"), trafnosc=("zwrot_%", lambda r: round((r > 0).mean() * 100, 1)),
+                                   sr_zwrot=("zwrot_%", "mean"), przewaga=("przewaga_%", "mean")).round(2)
+    # stabilność sąsiednich ustawień: rodzina WYPRZEDANIE z CCI, wszystkie filtry/SL/H
+    fam = wide[(wide.strategia == "WYPRZEDANIE") & wide.konfiguracja.str.startswith("CCI")][cols]
+    fam = fam.sort_values("przewaga_%_TEST", ascending=False)
 
     pd.set_option("display.width", 250)
     pd.set_option("display.max_columns", 30)
     pd.set_option("display.max_colwidth", 80)
     short = best.rename(columns=lambda x: x.replace("_TRAIN", "_TR").replace("_TEST", "_TE"))
-    txt = (f"=== USA | {raw.__len__()} spółek | {C.BT_PERIOD} | koszt {KOSZT_PCT}% | TRAIN <= {SPLIT_YEAR} < TEST ===\n"
+    txt = (f"=== {label} | {raw.__len__()} spółek | {C.BT_PERIOD} | koszt {KOSZT_PCT}% | TRAIN <= {SPLIT_YEAR} < TEST ===\n"
            "Najlepsza konfiguracja każdej strategii (wybór na TRAIN), posortowane wg przewagi na sesję w TEST:\n"
            + short.to_string(index=False)
            + "\n\nPrzewaga nad dryfem w TEST wg lat (%, średnio na transakcję):\n" + yearly.to_string()
            + "\n\nKONFIGURACJE STABILNE (przewaga > 0 i t >= 2 w TRAIN i w TEST, n >= 100 w każdym):\n"
            + (stab.rename(columns=lambda x: x.replace("_TRAIN", "_TR").replace("_TEST", "_TE")).to_string(index=False) if len(stab) else "brak")
+           + f"\n\nZWYCIĘZCA Z USA ({WINNER[2]}) na tym zbiorze:\n"
+           + win.rename(columns=lambda x: x.replace("_TRAIN", "_TR").replace("_TEST", "_TE")).to_string(index=False)
+           + "\n\nZwycięzca wg lat (cały okres):\n" + wyear.to_string()
+           + "\n\nRodzina WYPRZEDANIE/CCI – wszystkie ustawienia, wg przewagi w TEST:\n"
+           + fam.rename(columns=lambda x: x.replace("_TRAIN", "_TR").replace("_TEST", "_TE")).to_string(index=False)
            + "\n\nVRF LONG – wszystkie warianty:\n"
            + vrf_long.rename(columns=lambda x: x.replace("_TRAIN", "_TR").replace("_TEST", "_TE")).to_string(index=False))
-    (OUT / "usa_strategie.txt").write_text(txt)
+    (OUT / f"strategie_{label}.txt").write_text(txt)
     print(txt)
 
 
