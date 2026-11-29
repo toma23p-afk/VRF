@@ -25,6 +25,12 @@ python run.py --tickers moje.txt        # własna lista tickerów Yahoo (np. PKN
 Albo GitHub Actions → *Backtest strategii traderów* → *Run workflow*. Wyniki (raport HTML,
 metryki, transakcje) trafiają do artefaktu `wyniki-<universe>`.
 
+## Long / short
+Dla surowców, indeksów, FX i krypto (`--sides auto`) Turtle, PTJ 200, Williams, Raschke i EMA 9/26
+liczone są w trzech wariantach: `_L` (tylko long), `_S` (tylko short), `_LS` (oba kierunki).
+Sygnały SHORT to lustrzane odbicie reguł LONG (test symetrii: SHORT na danych = LONG na odbitych cenach).
+Tryb CFD: pozycja wg ryzyka, bez ograniczenia gotówką (dźwignia), maks. 100% kapitału nominalnie na pozycję.
+
 ## Założenia silnika
 - Sygnał na zamknięciu dnia t, realizacja na świecy t+1 (open albo stop-buy). Test obcięcia danych potwierdza brak look-ahead.
 - Ryzyko 1% kapitału na transakcję, maks. 10 pozycji, maks. 20% kapitału w pozycji.

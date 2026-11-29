@@ -7,7 +7,7 @@ from tradersbt import data as D
 from tradersbt.engine import Config, run, Result, metrics
 from tradersbt.indicators import sma
 from tradersbt.rotation import run_clenow
-from tradersbt.strategies import STRATEGIES
+from tradersbt.strategies import STRATEGIES, short_version
 from tradersbt import report
 
 
@@ -21,6 +21,7 @@ def main():
     ap.add_argument("--max-pos", type=int, default=10)
     ap.add_argument("--commission", type=float, default=0.001)
     ap.add_argument("--out", default="wyniki")
+    ap.add_argument("--sides", default="auto", help="long | both | auto (both poza akcjami)")
     a = ap.parse_args()
 
     if a.universe == "synthetic":
@@ -54,9 +55,19 @@ def main():
             c = replace(c, market_filter=False)
         sig = {t: fn(df) for t, df in data.items()}
         meta = getattr(fn, "meta", {})
-        results.append(run(data, sig, name, c, max_hold=meta.get("max_hold"),
-                           bailout=meta.get("bailout", False),
-                           market_ok=market_ok if c.market_filter else None))
+        kw = dict(max_hold=meta.get("max_hold"), bailout=meta.get("bailout", False),
+                  market_ok=market_ok if c.market_filter else None)
+        both = a.sides == "both" or (a.sides == "auto" and non_equity)
+        if both and opts.get("short"):
+            # porównanie: tylko LONG vs LONG+SHORT
+            results.append(run(data, sig, name + "_L", c, **kw))
+            sfn = short_version(fn)
+            ssig = {t: sfn(df) for t, df in data.items()}
+            results.append(run(data, sig, name + "_LS", c, short_signals=ssig, **kw))
+            results.append(run(data, {t: x.assign(entry=False) for t, x in sig.items()},
+                               name + "_S", c, short_signals=ssig, **kw))
+        else:
+            results.append(run(data, sig, name, c, **kw))
     bh = bench * cfg.capital
     results.append(Result("KupTrzymaj_EW", bh, bh.iloc[:0].to_frame(), metrics(bh, [], cfg.capital)))
     tab = report.write(results, bench, a.out, f"Backtest strategii traderów – {a.universe}")

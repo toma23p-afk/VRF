@@ -20,7 +20,9 @@ def _vol_ok(v, mult):
 
 
 def _mom(df, n=126):
-    return df["Close"] / df["Close"].shift(n) - 1
+    # wersja odporna na znak – działa też na zanegowanych cenach (short_version)
+    c0 = df["Close"].shift(n)
+    return (df["Close"] - c0) / c0.abs()
 
 
 def minervini_sepa(df, base_len=15, max_base_depth=0.12, vol_mult=1.5,
@@ -129,7 +131,9 @@ def raschke_holy_grail(df, adx_min=30, ema_n=20, max_bars=10):
     s["target"] = h.rolling(20).max()
     s["score"] = a
     # cel musi być powyżej wejścia, inaczej brak sensu transakcji
-    s.loc[s["target"] <= s["entry_stop"] * 1.005, "target"] = s["entry_stop"] * 1.05
+    es = s["entry_stop"]
+    bad = s["target"] <= es + 0.005 * es.abs()
+    s.loc[bad, "target"] = (es + 0.05 * es.abs())[bad]
     return s
 
 
@@ -149,12 +153,30 @@ def user_ema_9_26(df):
     return s
 
 
+def short_version(fn):
+    """Lustrzana wersja SHORT: reguły LONG liczone na zanegowanych cenach
+    (High' = -Low, Low' = -High), a poziomy przeliczone z powrotem na ceny rzeczywiste.
+    Średnie, ATR, kanały Donchiana, ADX, %R są symetryczne, więc reguły są identyczne."""
+    def wrapped(df):
+        m = pd.DataFrame({"Open": -df["Open"], "High": -df["Low"], "Low": -df["High"],
+                          "Close": -df["Close"], "Volume": df["Volume"]}, index=df.index)
+        s = fn(m)
+        for c in ("entry_stop", "stop", "target", "trail"):
+            if c in s:
+                s[c] = -s[c]
+        return s
+    wrapped.meta = getattr(fn, "meta", {})
+    wrapped.__name__ = fn.__name__ + "_short"
+    return wrapped
+
+
+# short=True -> strategia ma wersję SHORT (włączaną dla aktywów innych niż akcje)
 STRATEGIES = {
     "Minervini_SEPA": (minervini_sepa, dict(market_filter=True)),
     "ONeil_CANSLIM": (oneil_canslim, dict(market_filter=True)),
-    "Turtle_Seykota": (turtle_seykota, {}),
-    "PTJ_200": (ptj_200, {}),
-    "Williams_VolBreakout": (williams_vol_breakout, {}),
-    "Raschke_HolyGrail": (raschke_holy_grail, {}),
-    "EMA_9_26_(Tomasz)": (user_ema_9_26, {}),
+    "Turtle_Seykota": (turtle_seykota, dict(short=True)),
+    "PTJ_200": (ptj_200, dict(short=True)),
+    "Williams_VolBreakout": (williams_vol_breakout, dict(short=True)),
+    "Raschke_HolyGrail": (raschke_holy_grail, dict(short=True)),
+    "EMA_9_26_(Tomasz)": (user_ema_9_26, dict(short=True)),
 }

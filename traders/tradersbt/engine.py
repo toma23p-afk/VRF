@@ -41,54 +41,58 @@ class Result:
     metrics: dict = field(default_factory=dict)
 
 
-def _panel(data, signals):
+def _panel(data, signals, short_signals=None):
     """Wyrównanie wszystkich tickerów do wspólnego kalendarza -> macierze (T, N)."""
     tickers = sorted(signals)
-    idx = sorted(set().union(*[data[t].index for t in tickers]))
-    idx = pd.DatetimeIndex(idx)
+    idx = pd.DatetimeIndex(sorted(set().union(*[data[t].index for t in tickers])))
     P = {}
     for c in ["Open", "High", "Low", "Close"]:
         P[c] = np.column_stack([data[t][c].reindex(idx).to_numpy(float) for t in tickers])
-    for c in COLS:
-        cols = []
-        for t in tickers:
-            s = signals[t][c] if c in signals[t] else pd.Series(np.nan, index=signals[t].index)
-            s = s.reindex(idx)
-            cols.append(s.fillna(False).to_numpy(bool) if c in ("entry", "exit")
-                        else s.to_numpy(float))
-        P[c] = np.column_stack(cols)
+    for side, sigs in ((1, signals), (-1, short_signals)):
+        for c in COLS:
+            cols = []
+            for t in tickers:
+                if sigs is None or c not in sigs[t]:
+                    s = pd.Series(False if c in ("entry", "exit") else np.nan, index=idx)
+                else:
+                    s = sigs[t][c].reindex(idx)
+                cols.append(s.fillna(False).to_numpy(bool) if c in ("entry", "exit")
+                            else s.to_numpy(float))
+            P[(side, c)] = np.column_stack(cols)
     return idx, tickers, P
 
 
-def run(data, signals, name, cfg=Config(), max_hold=None, bailout=False, market_ok=None):
-    idx, tickers, P = _panel(data, signals)
+def run(data, signals, name, cfg=Config(), max_hold=None, bailout=False,
+        market_ok=None, short_signals=None):
+    """Long (signals) i opcjonalnie short (short_signals, poziomy w cenach rzeczywistych:
+    entry_stop = sell-stop, stop powyżej wejścia, trail obniża stop, target poniżej)."""
+    idx, tickers, P = _panel(data, signals, short_signals)
     O, H, L, C = P["Open"], P["High"], P["Low"], P["Close"]
     T, N = C.shape
-    if market_ok is None:
-        mkt = np.ones(T, bool)
-    else:
-        mkt = market_ok.reindex(idx).ffill().fillna(False).to_numpy(bool)
+    mkt = (np.ones(T, bool) if market_ok is None
+           else market_ok.reindex(idx).ffill().fillna(False).to_numpy(bool))
 
     cash = cfg.capital
-    pos = {}            # j -> dict(shares, entry, stop, target, bars, pending_exit, date)
+    pos = {}            # j -> dict(side, shares, entry, stop, target, bars, pending_exit, date)
     trades = []
     equity = np.full(T, np.nan)
     last_close = np.full(N, np.nan)
-    pending = []        # zlecenia z poprzedniej świecy: lista j
+    pending = []        # [(j, side)] z poprzedniej świecy
     eq_prev = cfg.capital
     sl, cm = cfg.slippage, cfg.commission
 
     def close_pos(j, price, t, reason):
         nonlocal cash
         p = pos.pop(j)
-        px = price * (1 - sl)
-        cash += p["shares"] * px * (1 - cm)
-        cost = p["shares"] * p["entry"]
-        pnl = p["shares"] * px * (1 - cm) - cost * (1 + cm)
-        trades.append(dict(ticker=tickers[j], entry_date=p["date"], exit_date=idx[t],
-                           entry=p["entry"], exit=px, shares=p["shares"],
-                           pnl=pnl, ret=px / p["entry"] - 1,
-                           r=(px - p["entry"]) / p["risk"] if p["risk"] > 0 else np.nan,
+        d = p["side"]
+        px = price * (1 - d * sl)              # long sprzedaje niżej, short odkupuje wyżej
+        cash += d * p["shares"] * px - p["shares"] * px * cm
+        pnl = p["shares"] * (d * (px - p["entry"]) - (px + p["entry"]) * cm)
+        trades.append(dict(ticker=tickers[j], side="L" if d > 0 else "S",
+                           entry_date=p["date"], exit_date=idx[t],
+                           entry=p["entry"], exit=px, shares=p["shares"], pnl=pnl,
+                           ret=d * (px / p["entry"] - 1),
+                           r=d * (px - p["entry"]) / p["risk"] if p["risk"] > 0 else np.nan,
                            bars=p["bars"], reason=reason))
 
     for t in range(T):
@@ -98,93 +102,101 @@ def run(data, signals, name, cfg=Config(), max_hold=None, bailout=False, market_
             if np.isnan(o):
                 continue
             p = pos[j]
+            d, st, tg = p["side"], p["stop"], p["target"]
             if p["pending_exit"]:
                 close_pos(j, o, t, p["pending_exit"]); continue
-            if bailout and p["bars"] >= 1 and o > p["entry"]:
+            if bailout and p["bars"] >= 1 and d * (o - p["entry"]) > 0:
                 close_pos(j, o, t, "bailout"); continue
-            if o <= p["stop"]:
+            if d * (o - st) <= 0:
                 close_pos(j, o, t, "stop_gap"); continue
-            if l <= p["stop"]:
-                close_pos(j, p["stop"], t, "stop"); continue
-            tg = p["target"]
+            if (l <= st) if d > 0 else (h >= st):
+                close_pos(j, st, t, "stop"); continue
             if not np.isnan(tg):
-                if o >= tg:
+                if d * (o - tg) >= 0:
                     close_pos(j, o, t, "target"); continue
-                if h >= tg:
+                if (h >= tg) if d > 0 else (l <= tg):
                     close_pos(j, tg, t, "target"); continue
 
         # 2) realizacja zleceń z poprzedniej świecy
         if pending and t > 0:
-            for j in pending:
+            for j, d in pending:
                 if len(pos) >= cfg.max_positions:
                     break
                 if j in pos or np.isnan(O[t, j]):
                     continue
-                o, h, l = O[t, j], H[t, j], L[t, j]
-                es, eo = P["entry_stop"][t - 1, j], P["entry_offset"][t - 1, j]
+                o, h, l, c = O[t, j], H[t, j], L[t, j], C[t, j]
+                es, eo = P[(d, "entry_stop")][t - 1, j], P[(d, "entry_offset")][t - 1, j]
                 if not np.isnan(eo):
-                    es = o + eo
+                    es = o + d * eo
                 if np.isnan(es):
-                    fill = o
-                else:
+                    raw = o
+                elif d > 0:
                     if h < es:
                         continue
-                    fill = max(o, es)
-                fill *= (1 + sl)
-                st = P["stop"][t - 1, j]
+                    raw = max(o, es)
+                else:
+                    if l > es:
+                        continue
+                    raw = min(o, es)
+                fill = raw * (1 + d * sl)
+                st = P[(d, "stop")][t - 1, j]
                 if np.isnan(st):
-                    sd = P["stop_dist"][t - 1, j]
-                    st = fill - sd if not np.isnan(sd) else np.nan
-                if np.isnan(st) or st >= fill:
+                    sd = P[(d, "stop_dist")][t - 1, j]
+                    st = fill - d * sd if not np.isnan(sd) else np.nan
+                if np.isnan(st) or d * (fill - st) <= 0:
                     continue
-                risk_sh = fill - st
+                risk_sh = abs(fill - st)
                 shares = int(min(eq_prev * cfg.risk_per_trade / risk_sh,
                                  eq_prev * cfg.max_position_pct / fill,
                                  np.inf if cfg.margin else cash / (fill * (1 + cm))))
                 if shares <= 0:
                     continue
-                cash -= shares * fill * (1 + cm)
-                pos[j] = dict(shares=shares, entry=fill, stop=st, risk=risk_sh,
-                              target=P["target"][t - 1, j], bars=0,
+                cash += -d * shares * fill - shares * fill * cm
+                pos[j] = dict(side=d, shares=shares, entry=fill, stop=st, risk=risk_sh,
+                              target=P[(d, "target")][t - 1, j], bars=0,
                               pending_exit=None, date=idx[t])
-                # stop na tej samej świecy. Kupno po otwarciu: każdy dołek jest po wejściu.
-                # Stop-buy w trakcie sesji: ścieżka O->L->H->C gdy Open bliżej Low
-                # (dołek PRZED wejściem – stop liczy się tylko, gdy Close <= stop),
-                # w przeciwnym razie O->H->L->C (dołek po wejściu).
-                if l <= st:
-                    intraday = not np.isnan(es) and fill / (1 + sl) > o
-                    low_first = (o - l) < (h - o)
-                    if not intraday or not low_first or C[t, j] <= st:
+                # stop na tej samej świecy. Zlecenie po otwarciu: ekstremum jest po wejściu.
+                # Zlecenie stop w trakcie sesji: zakładamy ścieżkę O->bliższe ekstremum->dalsze->C.
+                hit = (l <= st) if d > 0 else (h >= st)
+                if hit:
+                    intraday = not np.isnan(es) and raw != o
+                    adverse_first = ((o - l) < (h - o)) if d > 0 else ((h - o) < (o - l))
+                    if not intraday or not adverse_first or d * (c - st) <= 0:
                         close_pos(j, st, t, "stop_same_day")
         pending = []
 
         # 3) wycena i aktualizacja na zamknięciu
         valid = ~np.isnan(C[t])
         last_close[valid] = C[t, valid]
-        mtm = sum(p["shares"] * last_close[j] for j, p in pos.items())
-        equity[t] = cash + mtm
+        equity[t] = cash + sum(p["side"] * p["shares"] * last_close[j] for j, p in pos.items())
         eq_prev = equity[t]
         for j, p in pos.items():
             if np.isnan(C[t, j]):
                 continue
+            d = p["side"]
             p["bars"] += 1
-            tr = P["trail"][t, j]
+            tr = P[(d, "trail")][t, j]
             if not np.isnan(tr):
-                p["stop"] = max(p["stop"], tr)
-            if P["exit"][t, j]:
+                p["stop"] = max(p["stop"], tr) if d > 0 else min(p["stop"], tr)
+            if P[(d, "exit")][t, j]:
                 p["pending_exit"] = "signal"
             elif max_hold and p["bars"] >= max_hold:
                 p["pending_exit"] = "time"
 
-        # 4) nowe sygnały -> zlecenia na jutro (wg score malejąco)
-        if mkt[t] and len(pos) < cfg.max_positions:
-            cand = np.where(P["entry"][t] & valid)[0]
-            cand = [j for j in cand if j not in pos]
+        # 4) nowe sygnały -> zlecenia na jutro (wg score malejąco, long i short razem)
+        if len(pos) < cfg.max_positions:
+            cand, scores = [], []
+            for d in (1, -1):
+                if d > 0 and not mkt[t]:
+                    continue
+                for j in np.where(P[(d, "entry")][t] & valid)[0]:
+                    if j not in pos:
+                        cand.append((j, d))
+                        sc = P[(d, "score")][t, j]
+                        scores.append(-np.inf if np.isnan(sc) else sc)
             if cand:
-                sc = np.nan_to_num(P["score"][t, cand], nan=-np.inf)
-                pending = [cand[k] for k in np.argsort(-sc)]
+                pending = [cand[k] for k in np.argsort(-np.array(scores), kind="stable")]
 
-    # zamknięcie pozostałych pozycji na końcu po ostatnim kursie
     for j in list(pos):
         close_pos(j, last_close[j], T - 1, "end")
     eq = pd.Series(equity, index=idx).ffill()
