@@ -13,6 +13,12 @@ def _frame(df):
     return pd.DataFrame(index=df.index)
 
 
+def _vol_ok(v, mult):
+    """Potwierdzenie wolumenem; dla aktywów bez wolumenu (FX, część indeksów) pomijane."""
+    avg = sma(v, 50).shift(1)
+    return (v > mult * avg) | (avg.fillna(0) <= 0)
+
+
 def _mom(df, n=126):
     return df["Close"] / df["Close"].shift(n) - 1
 
@@ -33,7 +39,7 @@ def minervini_sepa(df, base_len=15, max_base_depth=0.12, vol_mult=1.5,
     base_hi = h.rolling(base_len).max().shift(1)
     base_lo = l.rolling(base_len).min().shift(1)
     tight = (base_hi - base_lo) / base_hi < max_base_depth
-    vol_ok = v > vol_mult * sma(v, 50).shift(1)
+    vol_ok = _vol_ok(v, vol_mult)
     s = _frame(df)
     s["entry"] = template & tight & (c > base_hi) & vol_ok
     s["stop"] = np.maximum(base_lo, c * (1 - max_stop))
@@ -51,7 +57,7 @@ def oneil_canslim(df, vol_mult=1.4, stop_pct=0.08, target_pct=0.25):
     c, h, l, v = df["Close"], df["High"], df["Low"], df["Volume"]
     prior_hi = h.rolling(252).max().shift(1)
     s = _frame(df)
-    s["entry"] = ((c > prior_hi) & (v > vol_mult * sma(v, 50).shift(1))
+    s["entry"] = ((c > prior_hi) & _vol_ok(v, vol_mult)
                   & ((c - l) / (h - l).replace(0, np.nan) > 0.5) & (c > sma(c, 200)))
     s["stop_dist"] = c * stop_pct
     s["target"] = c * (1 + target_pct)

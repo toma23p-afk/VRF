@@ -30,6 +30,7 @@ class Config:
     commission: float = 0.001        # 0,1% za stronę
     slippage: float = 0.0005         # 0,05% za stronę
     market_filter: bool = False      # nowe wejścia tylko gdy indeks > SMA200
+    margin: bool = False             # CFD/futures: pozycja nie ograniczona gotówką (dźwignia)
 
 
 @dataclass
@@ -139,7 +140,7 @@ def run(data, signals, name, cfg=Config(), max_hold=None, bailout=False, market_
                 risk_sh = fill - st
                 shares = int(min(eq_prev * cfg.risk_per_trade / risk_sh,
                                  eq_prev * cfg.max_position_pct / fill,
-                                 cash / (fill * (1 + cm))))
+                                 np.inf if cfg.margin else cash / (fill * (1 + cm))))
                 if shares <= 0:
                     continue
                 cash -= shares * fill * (1 + cm)

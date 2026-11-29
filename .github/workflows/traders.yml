@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       universe:
-        description: "sp100 | wig20 | mwig40"
+        description: "sp100 | wig20 | mwig40 | commodities | indices | fx | crypto"
         default: "sp100"
       start:
         description: "Data początkowa"
@@ -23,7 +23,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        universe: ${{ github.event_name == 'push' && fromJSON('["sp100","wig20"]') || fromJSON(format('["{0}"]', inputs.universe)) }}
+        universe: ${{ github.event_name == 'push' && fromJSON('["commodities","indices","fx","crypto"]') || fromJSON(format('["{0}"]', inputs.universe)) }}
     defaults:
       run:
         working-directory: traders

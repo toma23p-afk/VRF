@@ -14,8 +14,22 @@ UNIVERSES = {
         SPL ZAB""".split(),
     "mwig40": """11B ACP APR ASB ATT BFT BHW BNP CAR CBF DOM DVL ECH ENA EAT GPP GPW HUG ING
         LWB MBR MIL NEU PEP PLW SNT TEN TPE TXT VRC WPL XTB""".split(),
+    # kontrakty ciągłe Yahoo (rolowanie => luki w cenach; tylko orientacyjnie)
+    "commodities": """GC=F SI=F HG=F PL=F PA=F CL=F BZ=F NG=F HO=F RB=F ZC=F ZW=F ZS=F
+        KC=F SB=F CC=F CT=F LE=F HE=F""".split(),
+    "indices": """^GSPC ^NDX ^DJI ^RUT ^GDAXI ^FTSE ^FCHI ^STOXX50E ^AEX ^IBEX ^SSMI
+        ^N225 ^HSI ^AXJO ^KS11 ^BVSP ^GSPTSE WIG20.WA""".split(),
+    "fx": """EURUSD=X GBPUSD=X USDJPY=X AUDUSD=X USDCAD=X USDCHF=X NZDUSD=X EURPLN=X
+        USDPLN=X CHFPLN=X EURJPY=X GBPJPY=X EURGBP=X AUDJPY=X""".split(),
+    "crypto": """BTC-USD ETH-USD XRP-USD LTC-USD BNB-USD ADA-USD DOGE-USD SOL-USD
+        LINK-USD XLM-USD""".split(),
 }
 YAHOO_SUFFIX = {"wig20": ".WA", "mwig40": ".WA"}
+# aktywa inne niż akcje: brak filtra rynku (koszyk mieszanych aktywów nie ma sensu)
+# i niższe koszty (spread CFD/futures)
+NON_EQUITY = {"commodities", "indices", "fx", "crypto"}
+COSTS = {"fx": (0.0002, 0.0002), "indices": (0.0003, 0.0003),
+         "commodities": (0.0005, 0.0005), "crypto": (0.001, 0.0005)}
 
 
 def universe(name, tickers_file=None):
@@ -40,7 +54,9 @@ def load_yahoo(tickers, start="2010-01-01", cache_dir="data_cache", min_bars=300
                 df = yf.download(t, start=start, auto_adjust=True, progress=False)
                 if isinstance(df.columns, pd.MultiIndex):
                     df.columns = df.columns.get_level_values(0)
-                df = df[["Open", "High", "Low", "Close", "Volume"]].dropna()
+                df = df[["Open", "High", "Low", "Close", "Volume"]].copy()
+                df["Volume"] = df["Volume"].fillna(0)
+                df = df.dropna()
                 df.to_csv(fn)
             except Exception as e:  # noqa
                 print(f"  ! {t}: {e}")

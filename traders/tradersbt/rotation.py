@@ -49,7 +49,8 @@ def run_clenow(data, cfg, market_ok, mom_n=90, top_frac=0.2, risk_factor=0.001,
                 d = tgt - shares[j]
                 if d > 0:
                     px = O[t, j] * (1 + sl)
-                    d = min(d, int(cash / (px * (1 + cm))))
+                    if not cfg.margin:
+                        d = min(d, int(cash / (px * (1 + cm))))
                     if d <= 0:
                         continue
                     cash -= d * px * (1 + cm)
@@ -91,7 +92,7 @@ def run_clenow(data, cfg, market_ok, mom_n=90, top_frac=0.2, risk_factor=0.001,
                     if shares[j] > 0 or np.isnan(A[t, j]) or A[t, j] <= 0:
                         continue
                     q = int(min(eq * risk_factor / A[t, j], eq * cfg.max_position_pct / C[t, j]))
-                    if q * C[t, j] > budget:
+                    if q * C[t, j] > budget and not cfg.margin:
                         break
                     new[j] = q
                     budget -= q * C[t, j]

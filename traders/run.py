@@ -4,7 +4,7 @@ Opcje: --universe sp100|wig20|mwig40|synthetic, --tickers plik.txt, --strategies
 import argparse
 from dataclasses import replace
 from tradersbt import data as D
-from tradersbt.engine import Config, run
+from tradersbt.engine import Config, run, Result, metrics
 from tradersbt.indicators import sma
 from tradersbt.rotation import run_clenow
 from tradersbt.strategies import STRATEGIES
@@ -33,21 +33,32 @@ def main():
     bench = D.equal_weight_index(data)
     market_ok = bench > sma(bench, 200)
     cfg = Config(risk_per_trade=a.risk, max_positions=a.max_pos, commission=a.commission)
+    non_equity = a.universe in D.NON_EQUITY
+    if non_equity and a.universe in D.COSTS:
+        cm, sl = D.COSTS[a.universe]
+        cfg = replace(cfg, commission=cm, slippage=sl)
+    if non_equity:   # CFD: wielkość pozycji wg ryzyka, maks. 100% kapitału nominalnie na pozycję
+        cfg = replace(cfg, margin=True, max_position_pct=1.0)
 
     names = list(STRATEGIES) + ["Clenow_Momentum"] if a.strategies == "all" else a.strategies.split(",")
     results = []
     for name in names:
         print(f"-> {name}")
         if name == "Clenow_Momentum":
-            results.append(run_clenow(data, cfg, market_ok))
+            results.append(run_clenow(data, cfg, market_ok if not non_equity
+                                      else market_ok | True))
             continue
         fn, opts = STRATEGIES[name]
         c = replace(cfg, **{k: v for k, v in opts.items() if hasattr(cfg, k)})
+        if non_equity:
+            c = replace(c, market_filter=False)
         sig = {t: fn(df) for t, df in data.items()}
         meta = getattr(fn, "meta", {})
         results.append(run(data, sig, name, c, max_hold=meta.get("max_hold"),
                            bailout=meta.get("bailout", False),
                            market_ok=market_ok if c.market_filter else None))
+    bh = bench * cfg.capital
+    results.append(Result("KupTrzymaj_EW", bh, bh.iloc[:0].to_frame(), metrics(bh, [], cfg.capital)))
     tab = report.write(results, bench, a.out, f"Backtest strategii traderów – {a.universe}")
     print(report.fmt(tab).to_string())
     print(f"\nRaport: {a.out}/report.html")
