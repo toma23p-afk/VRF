@@ -1,0 +1,49 @@
+name: Backtest strategii traderów
+
+on:
+  workflow_dispatch:
+    inputs:
+      universe:
+        description: "sp100 | wig20 | mwig40"
+        default: "sp100"
+      start:
+        description: "Data początkowa"
+        default: "2012-01-01"
+      strategies:
+        description: "all albo lista po przecinku"
+        default: "all"
+  push:
+    branches: [main]
+    paths: ["traders/**", ".github/workflows/traders.yml"]
+
+jobs:
+  backtest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        universe: ${{ github.event_name == 'push' && fromJSON('["sp100","wig20"]') || fromJSON(format('["{0}"]', inputs.universe)) }}
+    defaults:
+      run:
+        working-directory: traders
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r ../requirements.txt
+      - uses: actions/cache@v4
+        with:
+          path: traders/data_cache
+          key: yahoo-${{ matrix.universe }}-${{ github.run_id }}
+          restore-keys: yahoo-${{ matrix.universe }}-
+      - name: Backtest
+        run: |
+          python run.py --universe "${{ matrix.universe }}" --start "${{ inputs.start || '2012-01-01' }}" \
+            --strategies "${{ inputs.strategies || 'all' }}" --out wyniki | tee wyniki_log.txt
+          { echo "### ${{ matrix.universe }}"; echo '```'; tail -n 14 wyniki_log.txt; echo '```'; } >> $GITHUB_STEP_SUMMARY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: traders-${{ matrix.universe }}
+          path: traders/wyniki/
