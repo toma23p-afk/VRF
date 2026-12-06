@@ -56,7 +56,7 @@ CASES = [
      "Spółka zobowiązała się do subskrypcji 200 certyfikatów inwestycyjnych po cenie emisyjnej 1 000,00 zł za sztukę, tj. o łącznej wartości 200 000,00 zł.",
      200_000, "PLN", "finansowanie"),
     ("Wybór oferty spółki zależnej Emitenta na rozbudowę drogi krajowej nr 73",
-     "Wartość oferty: 213 456 101,42 złotych brutto.", 213_456_101.42, "PLN", "wstępna"),
+     "Wartość oferty: 213 456 101,42 złotych brutto.", 213_456_101.42, "PLN", "wybór oferty"),
     ("Zawarcie umowy sprzedaży nieruchomości.",
      "Cena sprzedaży nieruchomości wyniosła 750.000,00 zł brutto [słownie: siedemset pięćdziesiąt tysięcy złotych].",
      750_000, "PLN", "M&A-aktywa"),
@@ -110,6 +110,8 @@ def test_title_filter():
     assert f("Zawarcie istotnych umów podwykonawczych przez Emitenta")
     assert f("Podpisanie umowy z PKP Intercity")
     assert f("Istotna umowa")
+    assert f("Podpisanie umowy na budowę Komendy Miejskiej Policji w Elblągu")
+    assert f("Wybór oferty spółki zależnej Emitenta na budowę drogi krajowej S11")
     assert not f("Powiadomienie o transakcji na akcjach Emitenta")
     assert not f("Rejestracja przez sąd zmiany statutu Emitenta")
 

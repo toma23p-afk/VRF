@@ -16,10 +16,10 @@ from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font, PatternFill, Border, Side
 from openpyxl.utils import get_column_letter
 
-CATS = ["handlowa", "aneks", "finansowanie", "M&A-aktywa", "wstępna", "zakończenie"]
+CATS = ["handlowa", "wybór oferty", "aneks", "finansowanie", "M&A-aktywa", "wstępna", "zakończenie"]
 CAT_FILL = {
     "handlowa": "C6EFCE", "aneks": "FFF2CC", "finansowanie": "DDEBF7",
-    "M&A-aktywa": "E4DFEC", "wstępna": "FCE4D6", "zakończenie": "F2F2F2",
+    "M&A-aktywa": "E4DFEC", "wstępna": "FCE4D6", "zakończenie": "F2F2F2", "wybór oferty": "FFE699",
 }
 HDR_FILL = PatternFill("solid", fgColor="1F4E78")
 HDR_FONT = Font(bold=True, color="FFFFFF")
@@ -120,9 +120,9 @@ def build(records, korekty, path):
 
     # ---------------------------------------------------------- Spółki
     ws = wb.create_sheet("Spółki")
-    hdr = ["Spółka", "Liczba umów handlowych", "Suma umów handlowych (PLN)", "Aneksy (PLN)",
+    hdr = ["Spółka", "Liczba umów handlowych", "Suma umów handlowych (PLN)", "Wybór oferty (PLN)", "Aneksy (PLN)",
            "Finansowanie (PLN)", "M&A-aktywa (PLN)", "Wstępne (PLN)", "Wszystkie komunikaty", "Ostatni komunikat"]
-    _header(ws, hdr, [16, 12, 20, 16, 16, 16, 16, 12, 14])
+    _header(ws, hdr, [16, 12, 20, 18, 16, 16, 16, 16, 12, 14])
     agg = defaultdict(lambda: {"h": 0.0, "n": 0, "last": None})
     for r in recs:
         a = agg[r["company"]]
@@ -134,55 +134,59 @@ def build(records, korekty, path):
     for i, comp in enumerate(comps, 2):
         ws.cell(row=i, column=1, value=comp).font = Font(bold=True)
         ws.cell(row=i, column=2, value=f'=COUNTIFS({SP},$A{i},{CAT},"handlowa")')
-        for col, cat in zip(range(3, 8), ["handlowa", "aneks", "finansowanie", "M&A-aktywa", "wstępna"]):
+        for col, cat in zip(range(3, 9), ["handlowa", "wybór oferty", "aneks", "finansowanie", "M&A-aktywa", "wstępna"]):
             c = ws.cell(row=i, column=col, value=f'=SUMIFS({VAL},{SP},$A{i},{CAT},"{cat}")')
             c.number_format = PLN_FMT
-        ws.cell(row=i, column=8, value=f"=COUNTIF({SP},$A{i})")
-        ws.cell(row=i, column=9, value=agg[comp]["last"]).number_format = "yyyy-mm-dd"
+        ws.cell(row=i, column=9, value=f"=COUNTIF({SP},$A{i})")
+        ws.cell(row=i, column=10, value=agg[comp]["last"]).number_format = "yyyy-mm-dd"
     n = len(comps) + 1
     t = n + 1
     ws.cell(row=t, column=1, value="RAZEM").font = Font(bold=True)
-    for col in range(2, 9):
+    for col in range(2, 10):
         L = get_column_letter(col)
         c = ws.cell(row=t, column=col, value=f"=SUM({L}2:{L}{n})")
         c.font, c.fill = Font(bold=True), SUM_FILL
-        if 3 <= col <= 7:
+        if 3 <= col <= 8:
             c.number_format = PLN_FMT
-    ws.auto_filter.ref = f"A1:I{n}"
+    ws.auto_filter.ref = f"A1:J{n}"
 
     # ---------------------------------------------------------- Spółka × kwartał
     ws = wb.create_sheet("Spółka×kwartał")
     quarters = sorted({r["_q"] for r in recs})
-    hdr = ["Spółka"]
-    for qq in quarters:
-        hdr += [f"{qq} suma (PLN)", f"{qq} liczba"]
-    hdr += ["Razem suma (PLN)", "Razem liczba"]
-    _header(ws, hdr, [16] + [17, 8] * len(quarters) + [18, 9])
-    qcomps = [c for c in comps if any(r["company"] == c and r["category"] == "handlowa" for r in recs)]
+    blocks = [("umowy", "handlowa"), ("wybór oferty", "wybór oferty")]
+    hdr, widths, spec = ["Spółka"], [16], []          # spec: (kwartał|None, kategoria, 'sum'|'cnt')
+    for qq in quarters + [None]:
+        lab = qq or "Razem"
+        for name, cat in blocks:
+            hdr += [f"{lab} {name} (PLN)", f"{lab} {name} – liczba"]
+            widths += [17, 9]
+            spec += [(qq, cat, "sum"), (qq, cat, "cnt")]
+    _header(ws, hdr, widths)
+    ws.row_dimensions[1].height = 45
+    qcomps = [c for c in comps if any(r["company"] == c and r["category"] in ("handlowa", "wybór oferty") for r in recs)]
     for i, comp in enumerate(qcomps, 2):
         ws.cell(row=i, column=1, value=comp).font = Font(bold=True)
-        sum_cells, cnt_cells = [], []
-        for j, qq in enumerate(quarters):
-            cs, cc = 2 + 2 * j, 3 + 2 * j
-            ws.cell(row=i, column=cs, value=f'=SUMIFS({VAL},{SP},$A{i},{QR},"{qq}",{CAT},"handlowa")'
-                    ).number_format = PLN_FMT
-            ws.cell(row=i, column=cc, value=f'=COUNTIFS({SP},$A{i},{QR},"{qq}",{CAT},"handlowa")')
-            sum_cells.append(f"{get_column_letter(cs)}{i}")
-            cnt_cells.append(f"{get_column_letter(cc)}{i}")
-        tc = 2 + 2 * len(quarters)
-        c = ws.cell(row=i, column=tc, value="=" + "+".join(sum_cells) if sum_cells else 0)
-        c.number_format, c.font, c.fill = PLN_FMT, Font(bold=True), SUM_FILL
-        c = ws.cell(row=i, column=tc + 1, value="=" + "+".join(cnt_cells) if cnt_cells else 0)
-        c.font, c.fill = Font(bold=True), SUM_FILL
+        for j, (qq, cat, kind) in enumerate(spec, 2):
+            qf = f',{QR},"{qq}"' if qq else ""
+            f = (f'=SUMIFS({VAL},{SP},$A{i}{qf},{CAT},"{cat}")' if kind == "sum"
+                 else f'=COUNTIFS({SP},$A{i}{qf},{CAT},"{cat}")')
+            c = ws.cell(row=i, column=j, value=f)
+            if kind == "sum":
+                c.number_format = PLN_FMT
+            if cat == "wybór oferty":
+                c.fill = PatternFill("solid", fgColor="FFF8E1")
+            if qq is None:
+                c.font, c.fill = Font(bold=True), SUM_FILL
     n = len(qcomps) + 1
     ws.cell(row=n + 1, column=1, value="RAZEM").font = Font(bold=True)
-    for col in range(2, 4 + 2 * len(quarters)):
-        L = get_column_letter(col)
-        c = ws.cell(row=n + 1, column=col, value=f"=SUM({L}2:{L}{n})")
+    for j, (qq, cat, kind) in enumerate(spec, 2):
+        L = get_column_letter(j)
+        c = ws.cell(row=n + 1, column=j, value=f"=SUM({L}2:{L}{n})")
         c.font, c.fill = Font(bold=True), SUM_FILL
-        if col % 2 == 0:
+        if kind == "sum":
             c.number_format = PLN_FMT
-    ws.auto_filter.ref = f"A1:{get_column_letter(3 + 2 * len(quarters))}{max(n, 2)}"
+    ws.auto_filter.ref = f"A1:{get_column_letter(len(spec) + 1)}{max(n, 2)}"
+    ws.freeze_panes = "B2"
 
     # ---------------------------------------------------------- Miesiące / Tygodnie
     def period_sheet(name, key, rngp, label, limit=None):
@@ -229,12 +233,14 @@ def build(records, korekty, path):
         ("Źródło", "stockwatch.pl – komunikaty ESPI/EBI (kategoria „Znacząca umowa” + tytuły o zawarciu umów)"),
         ("Komunikatów", len(recs)),
         ("", ""),
-        ("Kategorie", "Sumy w arkuszach dotyczą przede wszystkim kategorii „handlowa”."),
+        ("Kategorie", "Sumy w arkuszach dotyczą przede wszystkim kategorii „handlowa”; „wybór oferty” ma osobne kolumny."),
         ("handlowa", "nowa umowa sprzedaży / dostawy / wykonawcza / ramowa / licencyjna – liczona do sum"),
         ("aneks", "zmiana istniejącej umowy (wartość bywa łączna po aneksie, a nie przyrostem)"),
         ("finansowanie", "kredyty, pożyczki, gwarancje, obligacje, objęcie akcji"),
         ("M&A-aktywa", "kupno/sprzedaż udziałów, akcji, nieruchomości, ZCP, portfeli wierzytelności"),
-        ("wstępna", "list intencyjny, wybór oferty, umowa przedwstępna, zgoda zarządu – umowa jeszcze niepodpisana"),
+        ("wybór oferty", "oferta spółki wybrana w przetargu – umowa jeszcze niepodpisana; zwykle później pojawia się "
+                         "osobny komunikat o podpisaniu, dlatego oferty sumowane są osobno (bez dublowania z umowami)"),
+        ("wstępna", "list intencyjny, umowa przedwstępna, zgoda zarządu – umowa jeszcze niepodpisana"),
         ("zakończenie", "rozwiązanie, wypowiedzenie, odstąpienie od umowy"),
         ("", ""),
         ("Wartość", "Kwota wyciągnięta automatycznie z treści raportu (kolumna „Fragment z kwotą” pokazuje źródło). "

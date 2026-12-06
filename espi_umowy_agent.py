@@ -61,7 +61,7 @@ HREF_RE = re.compile(r"/komunikaty-spolek/([^,/]+),[^,]*,(espi|ebi),(\d{8})_(\d{
 TITLE_UMOWA_RE = re.compile(
     r"(zawar\w*|podpisa\w*|zawiera\w*).{0,60}(um[oó]w|kontrakt|aneks|porozumieni)|"
     r"(znacząc|istotn)\w* (um[oó]w|kontrakt)|um[oó]w\w* znacząc|"
-    r"(otrzymani|pozyskani)\w* (zamówieni|zlecen|kontrakt)",
+    r"(otrzymani|pozyskani)\w* (zamówieni|zlecen|kontrakt)|wyb[oó]r\w* ofert|ofert\w* najkorzystniejsz",
     re.I)
 
 
@@ -177,7 +177,7 @@ AMOUNT_RE = re.compile(
 POS_KW = re.compile(r"warto|wynagrodzeni|cen[aęy]|kwot|kontrakt|szacun|oszacow|opiew|wynosi|limit|przychod\w* z um[oó]w", re.I)
 TOTAL_KW = re.compile(r"łączn|całkowit|ogółem|razem|sum[aęy]", re.I)
 NEG_KW = re.compile(r"kar\w* um[oó]wn|kapita\w* zakładow|kapitał\w* własn|zabezpiecz|weksl|gwarancj\w* należyt|"
-                    r"przychod\w* (grupy|spółki|emitenta)|skumulowan|r/r|kapitalizac|rynk|rynek|budżet|dysponuj|prognoz|potencjał|"
+                    r"przychod\w* (grupy|spółki|emitenta)|skumulowan|r/r|kapitalizac|rynk|rynek|budżet|dysponuj|prognoz|potencjał|zebrał|rund\w* finansow|wycen\w* spółki|"
                     r"kapitał\w* docelow|programu|funduszu", re.I)
 MARKET_KW = re.compile(r"\brynk\w*|\brynek\b|prognoz|CAGR|skal\w* działalno", re.I)
 EQUIV_KW = re.compile(r"równowartoś|łącznie stanowi|co stanowi", re.I)
@@ -273,8 +273,9 @@ def extract_value(title, body):
 CATEGORIES = [
     ("zakończenie", r"rozwiązani|wypowiedzeni|odstąpieni|wygaśnięci|wygasł|unieważni|ziszczeni\w* się warunku rozwiązu"),
     ("aneks", r"aneks|zmian\w* (do )?um[oó]w|zwiększ\w* wartości umowy"),
-    ("wstępna", r"list\w* intencyjn|term sheet|memorandum|przedwstępn|wybór oferty|wyboru oferty|najkorzystniejsz|"
-                r"negocjac|porozumieni\w* wstępn|ofert\w* (spółki|emitenta) (została )?wybran|zgod\w* (zarządu|rady) na zawarcie"),
+    ("wybór oferty", r"wyb[oó]r\w* ofert|wyboru ofert|najkorzystniejsz|ofert\w* (spółki|emitenta) (została )?wybran"),
+    ("wstępna", r"list\w* intencyjn|term sheet|memorandum|przedwstępn|"
+                r"negocjac|porozumieni\w* wstępn|zgod\w* (zarządu|rady) na zawarcie|prawdopodobieństw"),
     ("finansowanie", r"kredyt|pożycz|leasing|faktoring|gwarancj|obligacj|finansowani|objęci\w* akcji|subskrypcj|"
                      r"certyfikat\w* inwestycyjn|kaucj|poręczeni|zastaw|hipotek|subemisj|lock-?up|animator"),
     ("M&A-aktywa", r"nabyci|zbyci|przejęci|sprzedaż\w* (prawa|nieruchomo|udział|akcji|zorganizowan)|zakup\w* (nieruchomo|udział|akcji)|"
@@ -400,6 +401,8 @@ def build_record(item, st, detail=None):
         "value": None, "cur": "", "nb": "", "fx": None, "value_pln": None, "fragment": "",
         "url": item["url"], "sw_category": item["sw_category"],
     }
+    if val and rec["category"] == "handlowa" and re.match(r"\W*(warto\w*|cen\w*) ofert", val["fragment"], re.I):
+        rec["category"] = "wybór oferty"     # komunikat podaje wartość oferty, a nie zawartej umowy
     if val:
         rate = fx_rate(val["cur"], item["dt"].date(), st["fx"])
         rec.update(value=val["value"], cur=val["cur"], nb=val["nb"], fx=rate,
