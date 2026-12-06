@@ -1,9 +1,8 @@
 name: ESPI UMOWY agent
 
 on:
-  schedule:
-    # co godzinę 6:23–22:23 UTC, codziennie (ESPI spływają też wieczorem i w weekendy)
-    - cron: "23 5-21 * * *"
+  # Harmonogram wyłączony: stockwatch.pl odrzuca serwery GitHuba (HTTP 403).
+  # Agent działa na komputerze domowym (run_espi.bat + Harmonogram zadań Windows).
   workflow_dispatch:
     inputs:
       od:

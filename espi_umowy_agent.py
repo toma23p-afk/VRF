@@ -157,7 +157,8 @@ CUR_MAP = [
     (r"zł\b|złotych|złote|złoty|PLN", "PLN"),
     (r"EUR\b|euro\b|€", "EUR"),
     (r"USD\b|dolar\w*(?: amerykańsk\w*)?|US\$|\$", "USD"),
-    (r"GBP\b|funt\w*", "GBP"),
+    (r"EGP\b|funt\w* egipsk\w*", "EGP"),
+    (r"GBP\b|funt\w*(?: szterling\w*| brytyjsk\w*)?", "GBP"),
     (r"CHF\b|frank\w*", "CHF"),
     (r"CZK\b|koron\w* czesk\w*", "CZK"),
     (r"NOK\b", "NOK"),
@@ -173,10 +174,13 @@ AMOUNT_RE = re.compile(
     r"\s*(" + CUR_RE + r")",                                                    # waluta
     re.I)
 
-POS_KW = re.compile(r"warto|wynagrodzeni|cen[aęy]|kwot|kontrakt|budżet|szacun|oszacow|opiew|wynosi|limit|przychod\w* z um[oó]w", re.I)
+POS_KW = re.compile(r"warto|wynagrodzeni|cen[aęy]|kwot|kontrakt|szacun|oszacow|opiew|wynosi|limit|przychod\w* z um[oó]w", re.I)
 TOTAL_KW = re.compile(r"łączn|całkowit|ogółem|razem|sum[aęy]", re.I)
 NEG_KW = re.compile(r"kar\w* um[oó]wn|kapita\w* zakładow|kapitał\w* własn|zabezpiecz|weksl|gwarancj\w* należyt|"
-                    r"przychod\w* (grupy|spółki|emitenta)|skumulowan|r/r|kapitalizac", re.I)
+                    r"przychod\w* (grupy|spółki|emitenta)|skumulowan|r/r|kapitalizac|rynk|rynek|budżet|dysponuj|prognoz|potencjał|"
+                    r"kapitał\w* docelow|programu|funduszu", re.I)
+MARKET_KW = re.compile(r"\brynk\w*|\brynek\b|prognoz|CAGR|skal\w* działalno", re.I)
+EQUIV_KW = re.compile(r"równowartoś|łącznie stanowi|co stanowi", re.I)
 UNIT_AFTER = re.compile(r"^\s*(za|/)\s*(1\s+)?(akcj|sztuk|szt\.|certyfikat|MWh|tonę|tona|m2|m²|jednost|udzia)", re.I)
 
 
@@ -191,10 +195,15 @@ def find_amounts(text):
     out = []
     for m in AMOUNT_RE.finditer(text):
         ip, dec, mult, cur = m.groups()
+        groups = re.split(r"[ \u00a0.]", ip)
+        if len(groups) >= 6 and len(groups) % 2 == 0 and not dec:
+            groups = groups[:len(groups) // 2]   # „130 000 000 180 000 000” = przedział bez myślnika → dolna granica
         try:
-            val = float(re.sub(r"[  .]", "", ip) + ("." + dec if dec else ""))
+            val = float("".join(groups) + ("." + dec if dec else ""))
         except ValueError:
             continue
+        if mult and val >= 100_000 and mult.lower()[:2] in ("ml", "mi", "md"):
+            mult = None                          # „4 100 205 mln PLN” – literówka w raporcie, mnożnik pomijamy
         if mult:
             ml = mult.lower()
             for k, v in MULT.items():
@@ -212,19 +221,24 @@ def find_amounts(text):
         score = 0
         if POS_KW.search(near):
             score += 2
+        if EQUIV_KW.search(near[-80:]) and _cur_code(cur) == "PLN":
+            score += 2   # „co stanowi równowartość X zł” – łączna kwota przeliczona przez spółkę
         if TOTAL_KW.search(near) or TOTAL_KW.search(after[:25]):
             score += 2
         clause_after = re.split(r"[.;\n]|\s\d+\.\s", after, maxsplit=1)[0][:50]
         if NEG_KW.search(near) or NEG_KW.search(clause_after):
             score -= 4
+        if MARKET_KW.search(before[-200:]) or re.match(r"\s*(przychod|obrot|zysk|EBITDA)", after, re.I):
+            score -= 4   # wartość rynku / prognoza / przychody kontrahenta – nie wartość umowy
         if re.search(r"\b(o|do)\s+(kwot\w*\s+)?$", near) and re.search(r"zwiększ|podwyższ|zmniejsz", near, re.I):
             score -= 1   # „zwiększona o X” – sam przyrost; łączna wartość dostaje wyższy wynik
         nb = ""
-        ctx = after[:40].lower()
-        if "netto" in ctx or "netto" in near[-40:].lower():
-            nb = "netto"
-        elif "brutto" in ctx or "brutto" in near[-40:].lower():
-            nb = "brutto"
+        m_after = re.match(r"[\s(]*(netto|brutto)(?!\s*:)", after, re.I)       # najbliższe określenie po kwocie
+        m_before = re.findall(r"(netto|brutto)", near[-30:], re.I)       # albo tuż przed nią
+        if m_after:
+            nb = m_after.group(1).lower()
+        elif m_before:
+            nb = m_before[-1].lower()
         out.append({"value": val, "cur": _cur_code(cur), "score": score, "nb": nb,
                     "pos": m.start(), "raw": m.group(0).strip()})
     return out
@@ -238,7 +252,7 @@ def extract_value(title, body):
         c["score"] += 3          # kwota w tytule to prawie zawsze wartość umowy
     best = None
     bpool = [c for c in cands if c["score"] > -2]
-    best_body = max(bpool, key=lambda c: (c["score"], c["value"])) if bpool else None
+    best_body = max(bpool, key=lambda c: (c["score"], c["nb"] == "netto", c["nb"] != "brutto", c["value"])) if bpool else None
     best_title = max(tcands, key=lambda c: c["value"]) if tcands else None
     if best_body and (best_body["score"] >= 2 or not best_title
                       or 0.85 <= best_body["value"] / best_title["value"] <= 1.15):
@@ -263,8 +277,8 @@ CATEGORIES = [
                 r"negocjac|porozumieni\w* wstępn|ofert\w* (spółki|emitenta) (została )?wybran|zgod\w* (zarządu|rady) na zawarcie"),
     ("finansowanie", r"kredyt|pożycz|leasing|faktoring|gwarancj|obligacj|finansowani|objęci\w* akcji|subskrypcj|"
                      r"certyfikat\w* inwestycyjn|kaucj|poręczeni|zastaw|hipotek|subemisj|lock-?up|animator"),
-    ("M&A-aktywa", r"nabyci|zbyci|sprzedaż\w* (prawa|nieruchomo|udział|akcji|zorganizowan)|zakup\w* (nieruchomo|udział|akcji)|"
-                   r"um[oó]w\w* inwestycyjn|przeniesieni\w* zorganizowan|udziałów w|akcji spółki|portfel\w* wierzytelno|połączeni"),
+    ("M&A-aktywa", r"nabyci|zbyci|przejęci|sprzedaż\w* (prawa|nieruchomo|udział|akcji|zorganizowan)|zakup\w* (nieruchomo|udział|akcji)|"
+                   r"um[oó]w\w* inwestycyjn|przeniesieni\w* zorganizowan|udziałów w|akcji spółki|portfel\w* wierzytelno|cesj\w* wierzytelno|połączeni"),
 ]
 
 
@@ -281,7 +295,12 @@ def categorize(title, body):
 
 
 # ---------------------------------------------------------------- kursy NBP
+_NBP_OFFLINE = False
+
+
 def fx_rate(cur, day, cache):
+    """Kurs średni NBP z dnia raportu albo ostatniego dnia notowań przed nim."""
+    global _NBP_OFFLINE
     if cur == "PLN":
         return 1.0
     for back in range(0, 8):
@@ -291,6 +310,8 @@ def fx_rate(cur, day, cache):
             if cache[key]:
                 return cache[key]
             continue
+        if _NBP_OFFLINE:
+            continue
         try:
             r = requests.get(f"https://api.nbp.pl/api/exchangerates/rates/a/{cur.lower()}/{d}/?format=json",
                              timeout=20)
@@ -299,7 +320,7 @@ def fx_rate(cur, day, cache):
                 return cache[key]
             cache[key] = None
         except requests.RequestException:
-            return None
+            _NBP_OFFLINE = True
     return None
 
 
@@ -368,8 +389,8 @@ def fmt_pln(v):
     return f"{v / 1e3:.0f} tys. zł"
 
 
-def build_record(item, st):
-    d = parse_detail(get(item["url"]))
+def build_record(item, st, detail=None):
+    d = detail or parse_detail(get(item["url"]))
     title = d["temat"] or item["title"]
     val = extract_value(title, d["tresc"])
     rec = {
@@ -386,14 +407,46 @@ def build_record(item, st):
     return rec
 
 
+def import_pack(path, st):
+    """Paczka: {"fx": {"USD_2026-01-02": 3.61, ...}, "items": [{id,url,company,sw,type,title,nr,emitent,temat,tresc}]}"""
+    import gzip
+    raw = Path(path).read_bytes()
+    data = json.loads(gzip.decompress(raw) if raw[:2] == b"\x1f\x8b" else raw)
+    st["fx"].update(data.get("fx", {}))
+    seen = set(st["seen"])
+    n = 0
+    for it in data["items"]:
+        if it["id"] in seen:
+            continue
+        d, t, rid = it["id"].split("_")
+        item = {"id": it["id"], "url": it["url"], "company": it["company"], "sw_category": it.get("sw", ""),
+                "type": it.get("type", "ESPI"), "title": it["title"],
+                "dt": datetime.strptime(d + t, "%Y%m%d%H%M%S").replace(tzinfo=TZ)}
+        detail = {k: it.get(k, "") for k in ("nr", "emitent", "temat", "tresc")}
+        detail["tresc"] = re.sub(r"[ \t\u00a0]+", " ", detail["tresc"]).strip()
+        st["records"].append(build_record(item, st, detail))
+        st["seen"].append(it["id"])
+        n += 1
+        newest = item["dt"].isoformat()
+        if not st["last_dt"] or newest > st["last_dt"]:
+            st["last_dt"] = newest
+    st["records"].sort(key=lambda r: r["dt"], reverse=True)
+    save_state(st)
+    print(f"Zaimportowano {n} komunikatów")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--od", default=None, help="uzupełnij historię od daty RRRR-MM-DD")
     ap.add_argument("--tylko-excel", action="store_true", help="tylko przebuduj Excel ze stanu")
+    ap.add_argument("--import", dest="imp", default=None,
+                    help="zaimportuj paczkę komunikatów pobraną w przeglądarce (.json lub .json.gz)")
     args = ap.parse_args()
 
     st = load_state()
-    if not args.tylko_excel:
+    if args.imp:
+        import_pack(args.imp, st)
+    elif not args.tylko_excel:
         now = datetime.now(TZ)
         if args.od or not st["last_dt"]:
             cut_umowy = datetime.fromisoformat(args.od or BACKFILL_FROM).replace(tzinfo=TZ)

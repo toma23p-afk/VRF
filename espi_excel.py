@@ -68,8 +68,19 @@ def apply_korekty(records, korekty):
     return out
 
 
+def dedupe(records):
+    """Korekta raportu ma ten sam numer co oryginał – zostaje najnowsza wersja."""
+    latest = {}
+    for r in records:
+        key = (r["company"], r.get("nr") or r["id"])
+        if key not in latest or r["dt"] > latest[key]["dt"]:
+            latest[key] = r
+    keep = {id(r) for r in latest.values()}
+    return [r for r in records if id(r) in keep]
+
+
 def build(records, korekty, path):
-    recs = apply_korekty(records, korekty)
+    recs = apply_korekty(dedupe(records), korekty)
     for r in recs:
         dt = datetime.fromisoformat(r["dt"])
         r["_dt"] = dt
@@ -250,4 +261,9 @@ def build(records, korekty, path):
     wb.move_sheet("Spółki", offset=-1)
     wb.active = 0
     path.parent.mkdir(parents=True, exist_ok=True)
-    wb.save(path)
+    try:
+        wb.save(path)
+    except PermissionError:          # plik otwarty w Excelu – zapis obok, żeby nie stracić przebiegu
+        alt = path.with_name(path.stem + "_nowy" + path.suffix)
+        wb.save(alt)
+        print(f"{path.name} jest otwarty – zapisano {alt.name}")
