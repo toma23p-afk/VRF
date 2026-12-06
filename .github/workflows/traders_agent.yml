@@ -1,0 +1,44 @@
+name: TRADERS agent
+
+on:
+  schedule:
+    # kilka przebiegów po zamknięciu USA i rano następnego dnia (nietypowe minuty – GitHub rzadziej je pomija);
+    # agent nadrabia wszystkie zaległe sesje, więc dodatkowe przebiegi niczego nie dublują
+    - cron: "7 21,22,23 * * 1-5"
+    - cron: "37 2,6,10 * * 2-6"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: traders-agent
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r requirements.txt
+      - name: Agent
+        run: python traders_agent.py
+      - name: Zapis stanu
+        run: |
+          git config user.name "traders-bot"
+          git config user.email "traders-bot@users.noreply.github.com"
+          mkdir -p state alerts
+          if [ -f state/traders_state.json ]; then git add state/traders_state.json; fi
+          if [ -f alerts/traders.jsonl ]; then git add alerts/traders.jsonl; fi
+          git diff --cached --quiet && exit 0
+          git commit -m "TRADERS state"
+          # inni agenci mogą zapisywać w tej samej chwili – ponów kilka razy
+          for i in 1 2 3 4 5; do
+            git pull --rebase -q && git push && exit 0
+            sleep $((i * 5))
+          done
+          exit 1
