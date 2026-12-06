@@ -1,0 +1,36 @@
+{
+  "scanned": {
+    "GPW": "2026-12-04",
+    "USA": "2026-12-04",
+    "SUROWCE": "2026-12-04",
+    "INDEKSY": "2026-12-04",
+    "FX": "2026-12-04"
+  },
+  "signals": [
+    {
+      "group": "GPW",
+      "ticker": "LPP.WA",
+      "strategy": "Minervini SEPA",
+      "date": "2026-12-04",
+      "stop": 30286.4
+    },
+    {
+      "group": "GPW",
+      "ticker": "LPP.WA",
+      "strategy": "O'Neil CAN SLIM",
+      "date": "2026-12-04",
+      "stop_pct": 0.08,
+      "target": 41150.0
+    },
+    {
+      "group": "FX",
+      "ticker": "USDCHF=X",
+      "strategy": "O'Neil CAN SLIM",
+      "date": "2026-12-04",
+      "stop_pct": 0.08,
+      "target": 1.0660749673843384
+    }
+  ],
+  "positions": [],
+  "closed": []
+}
