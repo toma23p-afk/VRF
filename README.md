@@ -23,6 +23,19 @@ Dopisek **KEY REVERSAL** pojawia się, gdy świeca ma niższy dołek i zamyka si
 
 Wszystkie parametry są w `config.py`.
 
+## Agent TRADERS (skaner Minervini + O'Neil)
+`traders_agent.py` sprawdza na żywo dwie strategie z backtestu `traders/`: **Minervini SEPA** i **O'Neil CAN SLIM** (tylko LONG, reguły jak w `traders/tradersbt/strategies.py`).
+Rynki: WIG20 i S&P 100 (z filtrem rynku: koszyk nad SMA200) oraz surowce, indeksy i FX (bez filtra; przy braku wolumenu warunek wolumenu jest pomijany).
+
+| Alert | Kiedy |
+|---|---|
+| 🟢 `TRADER KUP` | sygnał na zamkniętej świecy dziennej: kupno na otwarciu następnej sesji, SL i cel |
+| 🔴/✅ `TRADER WYJŚCIE` | SL, cel +25% (O'Neil) albo zamknięcie pod SMA50 (sprzedaż na następnym otwarciu), z wynikiem % |
+| ⚪ `TRADER ANULOWANY` | otwarcie następnej sesji na lub pod poziomem SL – brak wejścia |
+
+Alerty trafiają do `alerts/traders.jsonl`, stan wirtualnych pozycji do `state/traders_state.json`.
+Agent przetwarza wszystkie zamknięte sesje od ostatniego skanu (do 5 wstecz), więc opóźnione lub pominięte uruchomienia GitHub Actions nie gubią sygnałów. Workflow: **TRADERS agent** (kilka razy po zamknięciu USA i rano; można też uruchomić ręcznie).
+
 ## Instalacja
 1. Utwórz prywatne repo, np. `toma23p-afk/VRF`, i wrzuć do niego zawartość paczki.
 2. W **Settings → Secrets and variables → Actions** dodaj `TELEGRAM_TOKEN` i `TELEGRAM_CHAT_ID`. Możesz użyć tego samego bota co agent EMA albo założyć nowego w @BotFather.
