@@ -1,0 +1,49 @@
+name: ESPI UMOWY agent
+
+on:
+  schedule:
+    # co godzinę 6:23–22:23 UTC, codziennie (ESPI spływają też wieczorem i w weekendy)
+    - cron: "23 5-21 * * *"
+  workflow_dispatch:
+    inputs:
+      od:
+        description: "Uzupełnij historię od daty RRRR-MM-DD (puste = przyrostowo)"
+        type: string
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency:
+  group: espi-umowy-agent
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180   # pierwszy przebieg pobiera wszystkie umowy od 1.01.2026
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r requirements.txt
+      - name: Testy parsera
+        run: python tests/test_espi_umowy.py
+      - name: Agent
+        run: python espi_umowy_agent.py ${{ inputs.od && format('--od {0}', inputs.od) || '' }}
+      - name: Zapis stanu i Excela
+        if: always()
+        run: |
+          git config user.name "espi-umowy-bot"
+          git config user.email "espi-umowy-bot@users.noreply.github.com"
+          for f in state/espi_umowy.json espi/umowy_espi.xlsx espi/korekty.csv alerts/espi_umowy.jsonl; do
+            [ -f "$f" ] && git add "$f"
+          done
+          git diff --cached --quiet && exit 0
+          git commit -m "ESPI UMOWY state"
+          for i in 1 2 3 4 5; do
+            git pull --rebase -q && git push && exit 0
+            sleep $((i * 5))
+          done
+          exit 1

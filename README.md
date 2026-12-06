@@ -39,3 +39,21 @@ Wszystkie parametry są w `config.py`.
 - Pobieranie danych po kolei z ponowieniem prób (wcześniej równoległe pobieranie gubiło spółki).
 
 Uwaga: backtest używa obecnego składu WIG20 (survivorship bias), więc wyniki mogą wyjść trochę zawyżone.
+
+---
+
+# ESPI UMOWY – umowy spółek z GPW w Excelu
+
+`espi_umowy_agent.py` co godzinę sprawdza nowe komunikaty ESPI/EBI o zawartych umowach (stockwatch.pl: kategoria „Znacząca umowa” + tytuły typu „Zawarcie umowy…”), wyciąga wartość umowy, przelicza waluty kursem NBP i przebudowuje **`espi/umowy_espi.xlsx`**.
+
+| Arkusz | Zawartość |
+|---|---|
+| Spółka×kwartał | suma i liczba umów handlowych każdej spółki w każdym kwartale (od 1.01.2026) |
+| Spółki | sumy na spółkę: handlowe, aneksy, finansowanie, M&A, wstępne |
+| Umowy | każdy komunikat: data, spółka, kategoria, temat, kwota, waluta, netto/brutto, PLN, fragment z kwotą, link |
+| Kwartały / Miesiące / Tygodnie / Spółka×miesiąc | przekroje czasowe |
+
+- Do sum liczy się kategoria **handlowa** (nowe umowy sprzedaży, dostaw, wykonawcze, ramowe). Aneksy, kredyty/pożyczki, M&A, wybór oferty i rozwiązania umów są w osobnych kolumnach.
+- Pierwszy przebieg uzupełnia historię od `BACKFILL_FROM` (2026-01-01); potem przyrostowo. Ręcznie: *Actions → ESPI UMOWY agent → Run workflow* z datą `od`.
+- Błędnie odczytaną kwotę lub kategorię popraw w `espi/korekty.csv` (`id;wartosc;waluta;kategoria;uwaga`) – Excel jest przebudowywany przy każdym przebiegu.
+- Alerty o nowych umowach handlowych: `alerts/espi_umowy.jsonl`.

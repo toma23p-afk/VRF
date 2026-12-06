@@ -3,3 +3,5 @@ pandas>=2.0
 numpy
 requests
 matplotlib
+beautifulsoup4
+openpyxl
