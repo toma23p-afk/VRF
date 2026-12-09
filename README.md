@@ -70,3 +70,20 @@ Uwaga: backtest używa obecnego składu WIG20 (survivorship bias), więc wyniki 
 - Pierwszy przebieg uzupełnia historię od `BACKFILL_FROM` (2026-01-01); potem przyrostowo. Ręcznie: *Actions → ESPI UMOWY agent → Run workflow* z datą `od`.
 - Błędnie odczytaną kwotę lub kategorię popraw w `espi/korekty.csv` (`id;wartosc;waluta;kategoria;uwaga`) – Excel jest przebudowywany przy każdym przebiegu.
 - Alerty o nowych umowach handlowych: `alerts/espi_umowy.jsonl`.
+
+---
+
+# INSIDE BAR – wybicie inside bara na indeksach
+
+`inside_agent.py` – zwycięzca backtestu formacji świecowych (`candles/run.py`, workflow **Backtest formacji świecowych**): inside bar long z wejściem na wybicie był lepszy od bazy na wszystkich 18 indeksach w latach 2005–2018 i 2019–2026.
+
+**Reguły (świeca dzienna, zamknięta):** świeca w całości w zakresie poprzedniej (świecy-matki) → zlecenie stop kupna na High matki, ważne 2 sesje; SL na Low matki; cel 2R albo wyjście na zamknięciu 10. sesji. Zlecenie przepada przy wybiciu Low matki. Pomijane sygnały ze stopem < 0,2×ATR(14). Jedna pozycja na indeks.
+
+| Alert | Kiedy |
+|---|---|
+| 🟢 `INSIDE ZLECENIE` | nowy inside bar: poziom kupna, SL, cel (także w %) |
+| ✅ `INSIDE WEJŚCIE` | zlecenie wykonane |
+| ⚪ `INSIDE ANULOWANY / WYGASŁ` | wybicie dołem albo brak wybicia przez 2 sesje |
+| 🔴/✅/⚪ `INSIDE WYJŚCIE` | SL, cel 2R albo limit 10 sesji, wynik w R i % |
+
+Indeksy: lista `INDICES` w `inside_agent.py`. WIG20: Yahoo nie ma już notowań indeksu, więc agent używa ETF Beta WIG20TR (alert podaje wtedy odległości w %). Workflow **INSIDE agent** rusza po zamknięciu Azji, Europy i Ameryk; alerty w `alerts/inside.jsonl`, stan w `state/inside_state.json`.

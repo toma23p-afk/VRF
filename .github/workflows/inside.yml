@@ -1,0 +1,42 @@
+name: INSIDE agent
+
+on:
+  schedule:
+    # po zamknięciu Azji, Europy i Ameryk (UTC); agent nadrabia wszystkie zamknięte sesje od ostatniego przebiegu
+    - cron: "50 8 * * 1-5"
+    - cron: "20 17 * * 1-5"
+    - cron: "10 22 * * 1-5"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: inside-agent
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r requirements.txt
+      - name: Agent
+        run: python inside_agent.py
+      - name: Zapis stanu
+        run: |
+          git config user.name "inside-bot"
+          git config user.email "inside-bot@users.noreply.github.com"
+          mkdir -p state alerts
+          if [ -f state/inside_state.json ]; then git add state/inside_state.json; fi
+          if [ -f alerts/inside.jsonl ]; then git add alerts/inside.jsonl; fi
+          git diff --cached --quiet && exit 0
+          git commit -m "INSIDE state"
+          for i in 1 2 3 4 5; do
+            git pull --rebase -q && git push && exit 0
+            sleep $((i * 5))
+          done
+          exit 1
