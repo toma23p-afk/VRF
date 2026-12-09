@@ -37,6 +37,7 @@ from tradersbt import data as D  # noqa: E402
 COST = 0.0003 + 0.0003           # na stronę: prowizja/spread + poślizg (jak traders/ dla indeksów)
 HORIZONS = (1, 3, 5, 10)
 EXCESS_H = 5
+MIN_RISK_ATR = 0.2             # pomijamy wejścia ze stopem bliżej niż 0,2 x ATR14 (R bez sensu)
 NAMES = {
     ("ENGULF", 1): "Objęcie hossy", ("ENGULF", -1): "Objęcie bessy",
     ("HAMMER", 1): "Młot", ("HAMMER", -1): "Spadająca gwiazda",
@@ -151,28 +152,31 @@ def walk(H_, L_, O_, C_, e, side, entry, stop, n):
     return out
 
 
-def raw_ret(C_, O_, e, side, h, n):
+def raw_ret(C_, entry, e, side, h, n):
+    """Zwrot bez stopu od ceny wejścia do zamknięcia h-tej sesji (od świecy wejścia)."""
     j = e + h - 1
     if j >= n:
         return np.nan
-    return side * (C_[j] / O_[e] - 1)
+    return side * (C_[j] / entry - 1)
 
 
 def simulate(df, signals, ticker):
     O, H, L, C = (df[c].to_numpy(float) for c in ("Open", "High", "Low", "Close"))
     n = len(df)
     idx = df.index
+    tr = np.maximum(H - L, np.maximum(np.abs(H - np.r_[C[0], C[:-1]]), np.abs(L - np.r_[C[0], C[:-1]])))
+    atr = pd.Series(tr).rolling(14).mean().to_numpy()
     rows = []
     for name, side, i, stop, trig in signals:
         # ---- wejście A: otwarcie następnej sesji
         if side != 0 and i + 1 < n:
             e = i + 1
             entry = O[e]
-            if (entry - stop) * side > 0:
+            if (entry - stop) * side >= MIN_RISK_ATR * atr[i]:
                 r = walk(H, L, O, C, e, side, entry, stop, n)
                 if r:
                     r.update(pattern=name, side=side, entry_type="A", date=idx[i], ticker=ticker,
-                             raw=raw_ret(C, O, e, side, EXCESS_H, n))
+                             raw=raw_ret(C, entry, e, side, EXCESS_H, n))
                     rows.append(r)
         # ---- wejście B: stop na wybicie formacji, ważne 2 sesje
         if side == 0:
@@ -193,11 +197,11 @@ def simulate(df, signals, ticker):
                 break
         if filled:
             s, j, entry, st = filled
-            if (entry - st) * s > 0:
+            if (entry - st) * s >= MIN_RISK_ATR * atr[i]:
                 r = walk(H, L, O, C, j, s, entry, st, n)
                 if r:
                     r.update(pattern=name, side=s, entry_type="B", date=idx[i], ticker=ticker,
-                             raw=raw_ret(C, O, j, s, EXCESS_H, n))
+                             raw=raw_ret(C, entry, j, s, EXCESS_H, n))
                     rows.append(r)
     return rows
 
@@ -228,7 +232,7 @@ def summarize(trades, base_raw, split):
     trades = trades.copy()
     trades["okres"] = np.where(trades["date"] < pd.Timestamp(split), "IS", "OOS")
     # przewaga %: zwrot formacji po EXCESS_H sesjach minus średnia dzienna baza danego indeksu/kierunku
-    key = list(zip(trades["ticker"], trades["side"], trades["okres"]))
+    key = list(zip(trades["ticker"], trades["side"], trades["okres"], trades["entry_type"]))
     trades["excess"] = trades["raw"] - np.array([base_raw.get(k, np.nan) for k in key])
     out = []
     for (p, s, et, per), g in trades.groupby(["pattern", "side", "entry_type", "okres"]):
@@ -259,6 +263,32 @@ def md_table(df, cols, fmt):
     return head + body
 
 
+def load_wig20(start):
+    """Yahoo nie ma już WIG20.WA – próbujemy stooq, potem ETF Beta WIG20TR (od 2017)."""
+    import io
+    import requests
+    try:
+        txt = requests.get("https://stooq.pl/q/d/l/?s=wig20&i=d", timeout=30,
+                           headers={"User-Agent": "Mozilla/5.0"}).text
+        df = pd.read_csv(io.StringIO(txt))
+        df = df.rename(columns={"Data": "Date", "Otwarcie": "Open", "Najwyzszy": "High",
+                                "Najnizszy": "Low", "Zamkniecie": "Close"})
+        df["Date"] = pd.to_datetime(df["Date"])
+        df = df.set_index("Date")[["Open", "High", "Low", "Close"]].astype(float)
+        df = df[df.index >= pd.Timestamp(start)]
+        if len(df) > 300:
+            print(f"  WIG20 ze stooq: {len(df)} sesji")
+            return df
+        print(f"  ! WIG20 stooq: brak danych ({txt[:80]!r})")
+    except Exception as e:  # noqa
+        print(f"  ! WIG20 stooq: {e}")
+    d = D.load_yahoo(["ETFBW20TR.WA"], start=start)
+    if d:
+        print("  WIG20 zastąpiony ETF ETFBW20TR.WA")
+        return d["ETFBW20TR.WA"]
+    return None
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--universe", default="indices")
@@ -274,6 +304,10 @@ def main():
         tick = D.universe(a.universe)
         print(f"Pobieram {len(tick)} indeksów od {a.start}...")
         data = D.load_yahoo(tick, start=a.start)
+        if a.universe == "indices" and "WIG20.WA" not in data:
+            w = load_wig20(a.start)
+            if w is not None:
+                data["WIG20"] = w
         split = a.split
     print(f"Dane: {len(data)} instrumentów")
     os.makedirs(a.out, exist_ok=True)
@@ -290,8 +324,7 @@ def main():
     trades = pd.DataFrame(all_rows)
     base = pd.DataFrame(base_rows)
     base["okres"] = np.where(base["date"] < pd.Timestamp(split), "IS", "OOS")
-    base_a = base[base["entry_type"] == "A"]
-    base_raw = base_a.groupby(["ticker", "side", "okres"])["raw"].mean().to_dict()
+    base_raw = base.groupby(["ticker", "side", "okres", "entry_type"])["raw"].mean().to_dict()
 
     summ, trades = summarize(pd.concat([trades, base], ignore_index=True), base_raw, split)
     summ.to_csv(os.path.join(a.out, "podsumowanie.csv"), index=False, sep=";", decimal=",")
@@ -320,7 +353,7 @@ def main():
                 "przewaga_pct_OOS": "{:+.2f}", "t_stat_IS": "{:+.1f}", "t_stat_OOS": "{:+.1f}"})
     md = (f"# Formacje świecowe – indeksy ({len(data)}), IS < {split} <= OOS\n\n"
           "Wyjście T2R (cel 2R / stop / max 10 sesji). Przewaga % = zwrot po 5 sesjach bez stopu "
-          "minus średni zwrot wszystkich dni w tym kierunku (t-stat zawyżony: sygnały na skorelowanych indeksach).\n")
+          "minus średni zwrot BAZY (każda świeca jako sygnał) przy tym samym typie wejścia (t-stat zawyżony: sygnały na skorelowanych indeksach).\n")
     for wej, piv in rep:
         md += f"\n## Wejście {wej}\n\n" + md_table(piv[cols], cols, fmt)
     with open(os.path.join(a.out, "podsumowanie.md"), "w") as f:
