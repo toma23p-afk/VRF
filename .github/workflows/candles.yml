@@ -1,0 +1,43 @@
+name: Backtest formacji świecowych
+
+on:
+  workflow_dispatch:
+    inputs:
+      start:
+        description: "Data początkowa"
+        default: "2005-01-01"
+      split:
+        description: "Początek okresu poza próbą (OOS)"
+        default: "2019-01-01"
+  push:
+    branches: [main]
+    paths: ["candles/**", ".github/workflows/candles.yml"]
+
+jobs:
+  backtest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: candles
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r ../requirements.txt
+      - uses: actions/cache@v4
+        with:
+          path: candles/data_cache
+          key: yahoo-candles-${{ github.run_id }}
+          restore-keys: yahoo-candles-
+      - name: Backtest
+        run: |
+          python run.py --start "${{ inputs.start || '2005-01-01' }}" --split "${{ inputs.split || '2019-01-01' }}" --out wyniki | tee log.txt
+          cat wyniki/podsumowanie.md >> $GITHUB_STEP_SUMMARY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: candles-wyniki
+          path: |
+            candles/wyniki/
+            candles/log.txt
