@@ -91,7 +91,13 @@ def resample_hours(df, hours=4):
     day = idx.normalize()
     first = pd.Series(idx, index=idx).groupby(day).transform("min")
     bucket = (pd.Series(idx, index=idx) - first) // pd.Timedelta(hours=hours)
-    key = [day, bucket.to_numpy(int)]
+    b = bucket.to_numpy(int)
+    # ostatnia świeca dnia złożona z jednej świecy 1H (np. aukcja zamknięcia GPW o 17:00)
+    # dołączana do poprzedniej, żeby nie tworzyć sztucznej, krótkiej świecy
+    cnt = pd.Series(1, index=idx).groupby([day, b]).transform("sum").to_numpy()
+    last = pd.Series(b, index=idx).groupby(day).transform("max").to_numpy()
+    b = np.where((b == last) & (cnt == 1) & (b > 0), b - 1, b)
+    key = [day, b]
     df = df.set_axis(idx)
     g = df.groupby(key)
     out = pd.DataFrame({"Open": g["Open"].first(), "High": g["High"].max(),

@@ -18,6 +18,9 @@ on:
       periods:
         description: "same | scaled (dla 4h: okresy w świecach albo przeliczone na sesje)"
         default: "same"
+      set:
+        description: "traders (strategie traderów) | candles (formacje świecowe)"
+        default: "traders"
   push:
     branches: [main]
     paths: ["traders/**", ".github/workflows/traders.yml"]
@@ -48,9 +51,9 @@ jobs:
         run: |
           python run.py --universe "${{ matrix.universe }}" --start "${{ inputs.start || '2012-01-01' }}" \
             --strategies "${{ inputs.strategies || 'all' }}" --interval "${{ inputs.interval || '1d' }}" \
-            --periods "${{ inputs.periods || 'same' }}" --out wyniki | tee wyniki_log.txt
-          { echo "### ${{ matrix.universe }} ${{ inputs.interval || '1d' }} ${{ inputs.periods || '' }}"; echo '```'; tail -n 14 wyniki_log.txt; echo '```'; } >> $GITHUB_STEP_SUMMARY
+            --periods "${{ inputs.periods || 'same' }}" --set "${{ inputs.set || 'traders' }}" --out wyniki | tee wyniki_log.txt
+          { echo "### ${{ inputs.set || 'traders' }} ${{ matrix.universe }} ${{ inputs.interval || '1d' }} ${{ inputs.periods || '' }}"; echo '```'; sed -n '/CAGR/,/Raport/p' wyniki_log.txt; echo '```'; } >> $GITHUB_STEP_SUMMARY
       - uses: actions/upload-artifact@v4
         with:
-          name: traders-${{ matrix.universe }}-${{ inputs.interval || '1d' }}-${{ inputs.periods || 'same' }}
+          name: ${{ inputs.set || 'traders' }}-${{ matrix.universe }}-${{ inputs.interval || '1d' }}-${{ inputs.periods || 'same' }}
           path: traders/wyniki/

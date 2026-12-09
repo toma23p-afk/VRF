@@ -11,6 +11,7 @@ from tradersbt.indicators import sma
 from tradersbt.rotation import run_clenow
 from tradersbt.strategies import STRATEGIES, short_version, set_bar_scale, _n
 from tradersbt import report
+from tradersbt.patterns import CANDLE_STRATEGIES
 
 
 def main():
@@ -25,6 +26,8 @@ def main():
     ap.add_argument("--out", default="wyniki")
     ap.add_argument("--sides", default="auto", help="long | both | auto (both poza akcjami)")
     ap.add_argument("--interval", default="1d", choices=["1d", "4h"])
+    ap.add_argument("--set", default="traders", choices=["traders", "candles"],
+                    help="traders: strategie traderów; candles: formacje świecowe (każda osobno)")
     ap.add_argument("--periods", default="same", choices=["same", "scaled"],
                     help="same: SMA50 = 50 świec; scaled: SMA50 = 50 sesji (np. 100 świec 4H na GPW)")
     a = ap.parse_args()
@@ -55,8 +58,11 @@ def main():
     if non_equity:   # CFD: wielkość pozycji wg ryzyka, maks. 100% kapitału nominalnie na pozycję
         cfg = replace(cfg, margin=True, max_position_pct=1.0)
 
-    names = list(STRATEGIES) + ([] if intraday else ["Clenow_Momentum"]) \
-        if a.strategies == "all" else a.strategies.split(",")
+    registry = CANDLE_STRATEGIES if a.set == "candles" else STRATEGIES
+    if a.strategies == "all":
+        names = list(registry) + ([] if intraday or a.set == "candles" else ["Clenow_Momentum"])
+    else:
+        names = a.strategies.split(",")
     results = []
     for name in names:
         print(f"-> {name}")
@@ -64,7 +70,7 @@ def main():
             results.append(run_clenow(data, cfg, market_ok if not non_equity
                                       else market_ok | True))
             continue
-        fn, opts = STRATEGIES[name]
+        fn, opts = registry[name]
         c = replace(cfg, **{k: v for k, v in opts.items() if hasattr(cfg, k)})
         if non_equity:
             c = replace(c, market_filter=False)
@@ -85,7 +91,8 @@ def main():
             results.append(run(data, sig, name, c, **kw))
     bh = bench * cfg.capital
     results.append(Result("KupTrzymaj_EW", bh, bh.iloc[:0].to_frame(), metrics(bh, [], cfg.capital)))
-    title = f"Backtest strategii traderów – {a.universe}"
+    title = (f"Backtest formacji świecowych – {a.universe}" if a.set == "candles"
+             else f"Backtest strategii traderów – {a.universe}")
     if intraday:
         title += f" – {a.interval}, okresy {a.periods}"
     tab = report.write(results, bench, a.out, title)
