@@ -12,6 +12,12 @@ on:
       strategies:
         description: "all albo lista po przecinku"
         default: "all"
+      interval:
+        description: "1d | 4h (4h = świece z danych 1H Yahoo, ostatnie ~2 lata)"
+        default: "1d"
+      periods:
+        description: "same | scaled (dla 4h: okresy w świecach albo przeliczone na sesje)"
+        default: "same"
   push:
     branches: [main]
     paths: ["traders/**", ".github/workflows/traders.yml"]
@@ -36,14 +42,15 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: traders/data_cache
-          key: yahoo-${{ matrix.universe }}-${{ github.run_id }}
-          restore-keys: yahoo-${{ matrix.universe }}-
+          key: yahoo-${{ matrix.universe }}-${{ inputs.interval || '1d' }}-${{ github.run_id }}
+          restore-keys: yahoo-${{ matrix.universe }}-${{ inputs.interval || '1d' }}-
       - name: Backtest
         run: |
           python run.py --universe "${{ matrix.universe }}" --start "${{ inputs.start || '2012-01-01' }}" \
-            --strategies "${{ inputs.strategies || 'all' }}" --out wyniki | tee wyniki_log.txt
-          { echo "### ${{ matrix.universe }}"; echo '```'; tail -n 14 wyniki_log.txt; echo '```'; } >> $GITHUB_STEP_SUMMARY
+            --strategies "${{ inputs.strategies || 'all' }}" --interval "${{ inputs.interval || '1d' }}" \
+            --periods "${{ inputs.periods || 'same' }}" --out wyniki | tee wyniki_log.txt
+          { echo "### ${{ matrix.universe }} ${{ inputs.interval || '1d' }} ${{ inputs.periods || '' }}"; echo '```'; tail -n 14 wyniki_log.txt; echo '```'; } >> $GITHUB_STEP_SUMMARY
       - uses: actions/upload-artifact@v4
         with:
-          name: traders-${{ matrix.universe }}
+          name: traders-${{ matrix.universe }}-${{ inputs.interval || '1d' }}-${{ inputs.periods || 'same' }}
           path: traders/wyniki/

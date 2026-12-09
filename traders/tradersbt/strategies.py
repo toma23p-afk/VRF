@@ -8,6 +8,22 @@ import numpy as np
 import pandas as pd
 from .indicators import sma, ema, atr, adx, williams_r
 
+# Liczba świec na jedną sesję dzienną, przez którą mnożone są okresy wskaźników.
+# 1.0 = parametry jak na świecach dziennych (domyślnie). Ustawiane przez set_bar_scale():
+# dla świec 4H z --periods scaled np. 2 (GPW, USA) albo 6 (FX, krypto), żeby SMA50 nadal
+# oznaczała ~50 sesji, a maksimum 52 tyg. – rok. Z --periods same okresy liczone są w świecach.
+BAR_SCALE = 1.0
+
+
+def set_bar_scale(k):
+    global BAR_SCALE
+    BAR_SCALE = float(k)
+
+
+def _n(x):
+    """Okres podany w sesjach -> liczba świec przy bieżącej skali."""
+    return max(1, int(round(x * BAR_SCALE)))
+
 
 def _frame(df):
     return pd.DataFrame(index=df.index)
@@ -15,13 +31,13 @@ def _frame(df):
 
 def _vol_ok(v, mult):
     """Potwierdzenie wolumenem; dla aktywów bez wolumenu (FX, część indeksów) pomijane."""
-    avg = sma(v, 50).shift(1)
+    avg = sma(v, _n(50)).shift(1)
     return (v > mult * avg) | (avg.fillna(0) <= 0)
 
 
 def _mom(df, n=126):
     # wersja odporna na znak – działa też na zanegowanych cenach (short_version)
-    c0 = df["Close"].shift(n)
+    c0 = df["Close"].shift(_n(n))
     return (df["Close"] - c0) / c0.abs()
 
 
@@ -34,12 +50,12 @@ def minervini_sepa(df, base_len=15, max_base_depth=0.12, vol_mult=1.5,
     Stop: dołek bazy, nie dalej niż 8% (u Minerviniego maks. 7-8%).
     Wyjście: zamknięcie poniżej SMA50."""
     c, h, l, v = df["Close"], df["High"], df["Low"], df["Volume"]
-    s50, s150, s200 = sma(c, 50), sma(c, 150), sma(c, 200)
-    lo52, hi52 = l.rolling(252).min(), h.rolling(252).max()
-    template = ((c > s50) & (s50 > s150) & (s150 > s200) & (s200 > s200.shift(21))
+    s50, s150, s200 = sma(c, _n(50)), sma(c, _n(150)), sma(c, _n(200))
+    lo52, hi52 = l.rolling(_n(252)).min(), h.rolling(_n(252)).max()
+    template = ((c > s50) & (s50 > s150) & (s150 > s200) & (s200 > s200.shift(_n(21)))
                 & (c >= 1.3 * lo52) & (c >= 0.75 * hi52))
-    base_hi = h.rolling(base_len).max().shift(1)
-    base_lo = l.rolling(base_len).min().shift(1)
+    base_hi = h.rolling(_n(base_len)).max().shift(1)
+    base_lo = l.rolling(_n(base_len)).min().shift(1)
     tight = (base_hi - base_lo) / base_hi < max_base_depth
     vol_ok = _vol_ok(v, vol_mult)
     s = _frame(df)
@@ -57,13 +73,13 @@ def oneil_canslim(df, vol_mult=1.4, stop_pct=0.08, target_pct=0.25):
     Zasady wyjścia: stop -8% (twarda reguła O'Neila), realizacja zysku +20-25%,
     wyjście przy zamknięciu poniżej SMA50."""
     c, h, l, v = df["Close"], df["High"], df["Low"], df["Volume"]
-    prior_hi = h.rolling(252).max().shift(1)
+    prior_hi = h.rolling(_n(252)).max().shift(1)
     s = _frame(df)
     s["entry"] = ((c > prior_hi) & _vol_ok(v, vol_mult)
-                  & ((c - l) / (h - l).replace(0, np.nan) > 0.5) & (c > sma(c, 200)))
+                  & ((c - l) / (h - l).replace(0, np.nan) > 0.5) & (c > sma(c, _n(200))))
     s["stop_dist"] = c * stop_pct
     s["target"] = c * (1 + target_pct)
-    s["exit"] = c < sma(c, 50)
+    s["exit"] = c < sma(c, _n(50))
     s["score"] = _mom(df)
     return s
 
@@ -73,13 +89,13 @@ def turtle_seykota(df, entry_n=55, exit_n=20, atr_n=20, stop_atr=2.0):
     Stop-buy nad 55-dniowym maksimum, stop początkowy 2N (N = ATR20),
     wyjście przy przebiciu 20-dniowego minimum (trailing)."""
     h, l = df["High"], df["Low"]
-    n = atr(df, atr_n)
-    lvl = h.rolling(entry_n).max()
+    n = atr(df, _n(atr_n))
+    lvl = h.rolling(_n(entry_n)).max()
     s = _frame(df)
     s["entry"] = lvl.notna() & n.notna()
     s["entry_stop"] = lvl
     s["stop"] = lvl - stop_atr * n
-    s["trail"] = l.rolling(exit_n).min()
+    s["trail"] = l.rolling(_n(exit_n)).min()
     s["score"] = _mom(df)
     return s
 
@@ -89,10 +105,10 @@ def ptj_200(df, stop_atr=3.0):
     Pozycja LONG tylko powyżej SMA200, wyjście przy zamknięciu poniżej.
     Ranking wejść wg 6-miesięcznego momentum, stop awaryjny 3 x ATR."""
     c = df["Close"]
-    s200 = sma(c, 200)
+    s200 = sma(c, _n(200))
     s = _frame(df)
-    s["entry"] = (c > s200) & (s200 > s200.shift(20))
-    s["stop_dist"] = stop_atr * atr(df, 20)
+    s["entry"] = (c > s200) & (s200 > s200.shift(_n(20)))
+    s["stop_dist"] = stop_atr * atr(df, _n(20))
     s["exit"] = c < s200
     s["score"] = _mom(df)
     return s
@@ -105,9 +121,9 @@ def williams_vol_breakout(df, k=0.6, wr_n=10, wr_level=-80, stop_mult=1.0):
     zyskownym otwarciu (bailout Williamsa) lub po 5 sesjach."""
     c = df["Close"]
     rng = df["High"] - df["Low"]
-    wr = williams_r(df, wr_n)
+    wr = williams_r(df, _n(wr_n))
     s = _frame(df)
-    s["entry"] = (c > sma(c, 50)) & (wr.rolling(3).min() < wr_level)
+    s["entry"] = (c > sma(c, _n(50))) & (wr.rolling(_n(3)).min() < wr_level)
     s["entry_offset"] = k * rng
     s["stop_dist"] = stop_mult * rng
     s["score"] = -wr
@@ -122,13 +138,13 @@ def raschke_holy_grail(df, adx_min=30, ema_n=20, max_bars=10):
     korekta do EMA20 (Low dotyka EMA). Stop-buy nad maksimum świecy dotknięcia,
     stop pod jej minimum, cel = ostatnie 20-dniowe maksimum, maks. 10 sesji."""
     h, l = df["High"], df["Low"]
-    e = ema(df["Close"], ema_n)
-    a, pdi, mdi = adx(df, 14)
+    e = ema(df["Close"], _n(ema_n))
+    a, pdi, mdi = adx(df, _n(14))
     s = _frame(df)
-    s["entry"] = (a > adx_min) & (a > a.shift(3)) & (pdi > mdi) & (l <= e) & (h > e)
+    s["entry"] = (a > adx_min) & (a > a.shift(_n(3))) & (pdi > mdi) & (l <= e) & (h > e)
     s["entry_stop"] = h
     s["stop"] = l
-    s["target"] = h.rolling(20).max()
+    s["target"] = h.rolling(_n(20)).max()
     s["score"] = a
     # cel musi być powyżej wejścia, inaczej brak sensu transakcji
     es = s["entry_stop"]
@@ -144,10 +160,10 @@ def user_ema_9_26(df):
     """Punkt odniesienia: Twoja reguła EMA9/EMA26 – LONG gdy EMA9 > EMA26,
     wejście przy dotknięciu EMA26, wyjście gdy EMA9 < EMA26."""
     c, l = df["Close"], df["Low"]
-    e9, e26 = ema(c, 9), ema(c, 26)
+    e9, e26 = ema(c, _n(9)), ema(c, _n(26))
     s = _frame(df)
     s["entry"] = (e9 > e26) & (l <= e26) & (c > e26)
-    s["stop_dist"] = 2 * atr(df, 20)
+    s["stop_dist"] = 2 * atr(df, _n(20))
     s["exit"] = e9 < e26
     s["score"] = _mom(df)
     return s

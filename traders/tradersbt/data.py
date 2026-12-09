@@ -40,34 +40,73 @@ def universe(name, tickers_file=None):
     return [t + suf for t in UNIVERSES[name]]
 
 
-def load_yahoo(tickers, start="2010-01-01", cache_dir="data_cache", min_bars=300):
+def load_yahoo(tickers, start="2010-01-01", cache_dir="data_cache", min_bars=300,
+               interval="1d"):
+    """interval: 1d (dzienne) albo 4h. Świece 4H składane są ze świec 1H Yahoo,
+    które są dostępne tylko za ostatnie ~730 dni (wtedy `start` nie ma znaczenia)."""
     import yfinance as yf
     os.makedirs(cache_dir, exist_ok=True)
+    intraday = interval != "1d"
     out = {}
     for t in tickers:
-        fn = os.path.join(cache_dir, f"{t}.csv")
+        fn = os.path.join(cache_dir, f"{t}_{interval}.csv" if intraday else f"{t}.csv")
         df = None
         if os.path.exists(fn):
             df = pd.read_csv(fn, index_col=0, parse_dates=True)
         else:
             try:
-                df = yf.download(t, start=start, auto_adjust=True, progress=False)
+                if intraday:
+                    df = yf.download(t, period="730d", interval="60m",
+                                     auto_adjust=True, progress=False)
+                else:
+                    df = yf.download(t, start=start, auto_adjust=True, progress=False)
                 if isinstance(df.columns, pd.MultiIndex):
                     df.columns = df.columns.get_level_values(0)
                 df = df[["Open", "High", "Low", "Close", "Volume"]].copy()
                 df["Volume"] = df["Volume"].fillna(0)
                 df = df.dropna()
+                if intraday:
+                    df = resample_hours(df, 4)
                 df.to_csv(fn)
             except Exception as e:  # noqa
                 print(f"  ! {t}: {e}")
                 continue
-        df = df[df.index >= pd.Timestamp(start)]
+        if not intraday:
+            df = df[df.index >= pd.Timestamp(start)]
         df = df[(df["Close"] > 0) & (df["High"] >= df["Low"])]
         if len(df) >= min_bars:
             out[t] = df
         else:
             print(f"  ! {t}: za mało danych ({len(df)})")
     return out
+
+
+def resample_hours(df, hours=4):
+    """Świece 1H -> świece N-godzinne liczone od początku sesji danego dnia
+    (GPW 9:00-13:00, 13:00-17:00; USA 9:30-13:30, 13:30-16:00; FX/krypto 6 świec na dobę).
+    Grupowanie w czasie lokalnym giełdy, wynikowy indeks w UTC bez strefy (czas otwarcia świecy)."""
+    idx = df.index
+    if idx.tz is None:
+        idx = idx.tz_localize("UTC")
+    day = idx.normalize()
+    first = pd.Series(idx, index=idx).groupby(day).transform("min")
+    bucket = (pd.Series(idx, index=idx) - first) // pd.Timedelta(hours=hours)
+    key = [day, bucket.to_numpy(int)]
+    df = df.set_axis(idx)
+    g = df.groupby(key)
+    out = pd.DataFrame({"Open": g["Open"].first(), "High": g["High"].max(),
+                        "Low": g["Low"].min(), "Close": g["Close"].last(),
+                        "Volume": g["Volume"].sum()})
+    start = pd.Series(idx, index=idx).groupby(key).min()
+    out.index = pd.DatetimeIndex(start.dt.tz_convert("UTC").dt.tz_localize(None).to_numpy())
+    return out.sort_index()
+
+
+def bars_per_session(data):
+    """Mediana liczby świec na dzień (1 dla danych dziennych)."""
+    import numpy as np
+    m = [d.groupby(d.index.normalize()).size().median() for d in data.values()]
+    return float(np.median(m)) if m else 1.0
 
 
 def synthetic(n_tickers=40, years=12, seed=7):
@@ -85,6 +124,29 @@ def synthetic(n_tickers=40, years=12, seed=7):
         l = np.minimum(o, c) * np.exp(-np.abs(rng.normal(0, 0.008, len(idx))))
         v = rng.lognormal(13, 0.4, len(idx)) * (1 + 3 * (np.abs(r) > 0.03))
         out[f"SYN{i:02d}"] = pd.DataFrame(dict(Open=o, High=h, Low=l, Close=c, Volume=v), index=idx)
+    return out
+
+
+def synthetic_intraday(n_tickers=40, days=500, seed=7, hours=4):
+    """Losowe świece 1H w sesji 9:00-17:00 (Europe/Warsaw) złożone do świec N-godzinnych
+    (tylko do testów działania kodu i funkcji resample_hours)."""
+    rng = np.random.default_rng(seed)
+    days_idx = pd.bdate_range("2025-01-02", periods=days)
+    idx = pd.DatetimeIndex([d + pd.Timedelta(hours=h) for d in days_idx for h in range(9, 17)]
+                           ).tz_localize("Europe/Warsaw")
+    n = len(idx)
+    mkt = rng.normal(0.0001, 0.0035, n)
+    out = {}
+    for i in range(n_tickers):
+        drift = np.repeat(rng.normal(0.00015, 0.0005, n // 400 + 1), 400)[:n]
+        r = drift + 0.9 * mkt + rng.normal(0, 0.005, n)
+        c = 50 * np.exp(np.cumsum(r))
+        o = np.r_[c[0], c[:-1]] * np.exp(rng.normal(0, 0.001, n))
+        h = np.maximum(o, c) * np.exp(np.abs(rng.normal(0, 0.003, n)))
+        l = np.minimum(o, c) * np.exp(-np.abs(rng.normal(0, 0.003, n)))
+        v = rng.lognormal(11, 0.4, n) * (1 + 3 * (np.abs(r) > 0.012))
+        df = pd.DataFrame(dict(Open=o, High=h, Low=l, Close=c, Volume=v), index=idx)
+        out[f"SYN{i:02d}"] = resample_hours(df, hours)
     return out
 
 

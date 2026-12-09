@@ -211,7 +211,8 @@ def metrics(eq, trades, capital):
     years = (eq.index[-1] - eq.index[0]).days / 365.25
     total = eq.iloc[-1] / capital - 1
     cagr = (eq.iloc[-1] / capital) ** (1 / years) - 1 if years > 0 and eq.iloc[-1] > 0 else np.nan
-    rets = eq.pct_change().dropna()
+    # Sharpe/Sortino z dziennych zwrotów (dla świec 4H equity próbkowane na koniec dnia)
+    rets = eq.groupby(eq.index.normalize()).last().pct_change().dropna()
     sharpe = rets.mean() / rets.std() * np.sqrt(252) if rets.std() > 0 else np.nan
     down = rets[rets < 0].std()
     sortino = rets.mean() / down * np.sqrt(252) if down and down > 0 else np.nan
