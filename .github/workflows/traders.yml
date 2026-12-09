@@ -42,8 +42,8 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: traders/data_cache
-          key: yahoo-${{ matrix.universe }}-${{ inputs.interval || '1d' }}-${{ github.run_id }}
-          restore-keys: yahoo-${{ matrix.universe }}-${{ inputs.interval || '1d' }}-
+          key: yahoo-${{ matrix.universe }}-${{ inputs.interval || '1d' }}-${{ inputs.start || '2012-01-01' }}-${{ github.run_id }}
+          restore-keys: yahoo-${{ matrix.universe }}-${{ inputs.interval || '1d' }}-${{ inputs.start || '2012-01-01' }}-
       - name: Backtest
         run: |
           python run.py --universe "${{ matrix.universe }}" --start "${{ inputs.start || '2012-01-01' }}" \
