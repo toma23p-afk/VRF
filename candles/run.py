@@ -356,6 +356,31 @@ def main():
           "minus średni zwrot BAZY (każda świeca jako sygnał) przy tym samym typie wejścia (t-stat zawyżony: sygnały na skorelowanych indeksach).\n")
     for wej, piv in rep:
         md += f"\n## Wejście {wej}\n\n" + md_table(piv[cols], cols, fmt)
+    # ---- rozbicie na indeksy dla kandydatów (wejście B, T2R)
+    tr = trades[trades["entry_type"] == "B"]
+    for p, sd in (("INSIDE", 1), ("ENGULF", 1)):
+        g = tr[(tr["pattern"] == p) & (tr["side"] == sd)]
+        rows = []
+        for tk, gt in g.groupby("ticker"):
+            b = tr[(tr["pattern"] == "BAZA") & (tr["side"] == sd) & (tr["ticker"] == tk)]
+            r = dict(indeks=tk.replace("^", ""))
+            for per in ("IS", "OOS"):
+                x = gt[gt["okres"] == per]
+                if len(x):
+                    st = stats(x, "T2R")
+                    r.update({f"n_{per}": st["n"], f"avgR_{per}": st["avgR"], f"PF_{per}": st["PF"],
+                              f"vsBAZA_{per}": st["avgR"] - b[b["okres"] == per]["T2R"].mean()})
+                else:
+                    r.update({f"n_{per}": 0, f"avgR_{per}": np.nan, f"PF_{per}": np.nan,
+                              f"vsBAZA_{per}": np.nan})
+            rows.append(r)
+        t = pd.DataFrame(rows).sort_values("vsBAZA_OOS", ascending=False)
+        t.to_csv(os.path.join(a.out, f"indeksy_{p}_L_B.csv"), index=False, sep=";", decimal=",")
+        c2 = ["indeks", "n_IS", "avgR_IS", "PF_IS", "vsBAZA_IS", "n_OOS", "avgR_OOS", "PF_OOS", "vsBAZA_OOS"]
+        f3 = {c: "{:+.2f}" for c in c2}
+        f3.update({"indeks": "{}", "n_IS": "{:.0f}", "n_OOS": "{:.0f}", "PF_IS": "{:.2f}", "PF_OOS": "{:.2f}"})
+        md += f"\n## Per indeks: {NAMES[(p, sd)]}, wejście B, T2R (vsBAZA = avgR minus avgR bazy L)\n\n"
+        md += md_table(t, c2, f3)
     with open(os.path.join(a.out, "podsumowanie.md"), "w") as f:
         f.write(md)
     print(md)
