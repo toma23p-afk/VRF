@@ -28,71 +28,7 @@
       "sessions": 0
     }
   },
-  "positions": {
-    "^GDAXI": {
-      "name": "DAX",
-      "signal_date": "2026-12-01",
-      "entry_date": "2026-12-02",
-      "entry": 25619.029296875,
-      "sl": 25359.509765625,
-      "target": 26138.068359375,
-      "sessions": 6
-    },
-    "^FCHI": {
-      "name": "CAC 40",
-      "signal_date": "2026-11-26",
-      "entry_date": "2026-11-27",
-      "entry": 8146.259765625,
-      "sl": 7980.56982421875,
-      "target": 8477.6396484375,
-      "sessions": 9
-    },
-    "^STOXX50E": {
-      "name": "Euro Stoxx 50",
-      "signal_date": "2026-11-26",
-      "entry_date": "2026-11-27",
-      "entry": 6038.75,
-      "sl": 5894.4599609375,
-      "target": 6327.330078125,
-      "sessions": 9
-    },
-    "^IBEX": {
-      "name": "IBEX 35",
-      "signal_date": "2026-12-01",
-      "entry_date": "2026-12-02",
-      "entry": 19688.69921875,
-      "sl": 19375.099609375,
-      "target": 20315.8984375,
-      "sessions": 6
-    },
-    "^SSMI": {
-      "name": "SMI",
-      "signal_date": "2026-11-26",
-      "entry_date": "2026-11-27",
-      "entry": 14909.1796875,
-      "sl": 14664.919921875,
-      "target": 15397.69921875,
-      "sessions": 9
-    },
-    "WIG20": {
-      "name": "WIG20",
-      "signal_date": "2026-11-26",
-      "entry_date": "2026-11-27",
-      "entry": 85.31999969482422,
-      "sl": 82.20999908447266,
-      "target": 91.54000091552734,
-      "sessions": 9
-    },
-    "^N225": {
-      "name": "Nikkei 225",
-      "signal_date": "2026-11-26",
-      "entry_date": "2026-11-27",
-      "entry": 58472.55859375,
-      "sl": 56502.96875,
-      "target": 62411.73828125,
-      "sessions": 8
-    }
-  },
+  "positions": {},
   "closed": [
     {
       "name": "Nasdaq 100",

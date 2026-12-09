@@ -250,6 +250,8 @@ def main():
         print(f"{name} ({src}): ostatnia sesja {days[-1]}, przetworzone sesje {len(new)}, "
               f"{'pozycja' if t in st['positions'] else 'zlecenie' if t in st['orders'] else '-'}")
     for t in fresh:
+        # pozycji odtworzonych po cichu nikt nie dostał w alercie – nie śledzimy ich
+        st["positions"].pop(t, None)
         if t in st["orders"]:
             od = st["orders"][t]
             alert(f"🟢 INSIDE ZLECENIE (aktywne) – {od['name']}: kup stop {fmt(od['trigger'])}, "
