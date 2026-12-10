@@ -1,12 +1,28 @@
 {
   "scanned": {
-    "GPW": "2026-12-08",
-    "USA": "2026-12-08",
-    "SUROWCE": "2026-12-08",
-    "INDEKSY": "2026-12-08",
-    "FX": "2026-12-08"
+    "GPW": "2026-12-09",
+    "USA": "2026-12-09",
+    "SUROWCE": "2026-12-09",
+    "INDEKSY": "2026-12-09",
+    "FX": "2026-12-09"
   },
-  "signals": [],
+  "signals": [
+    {
+      "group": "GPW",
+      "ticker": "PCO.WA",
+      "strategy": "Minervini SEPA",
+      "date": "2026-12-09",
+      "stop": 51.06
+    },
+    {
+      "group": "GPW",
+      "ticker": "PCO.WA",
+      "strategy": "O'Neil CAN SLIM",
+      "date": "2026-12-09",
+      "stop_pct": 0.08,
+      "target": 69.375
+    }
+  ],
   "positions": [
     {
       "group": "FX",
@@ -17,7 +33,7 @@
       "entry": 0.8536400198936462,
       "stop": 0.7853488183021545,
       "target": 1.0660749673843384,
-      "checked": "2026-12-08",
+      "checked": "2026-12-09",
       "pending_exit": null
     },
     {
@@ -29,7 +45,7 @@
       "entry": 32700.0,
       "stop": 30286.4,
       "target": null,
-      "checked": "2026-12-08",
+      "checked": "2026-12-09",
       "pending_exit": null
     },
     {
@@ -41,7 +57,7 @@
       "entry": 32700.0,
       "stop": 30084.0,
       "target": 41150.0,
-      "checked": "2026-12-08",
+      "checked": "2026-12-09",
       "pending_exit": null
     }
   ],
