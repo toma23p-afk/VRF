@@ -1,19 +1,9 @@
 {
   "scanned": {
     "GPW": "2026-12-09",
-    "USA": "2026-12-10"
+    "USA": "2026-12-11"
   },
-  "pending": [
-    {
-      "market": "USA",
-      "ticker": "ADBE",
-      "side": "LONG",
-      "date": "2026-12-10",
-      "high": 206.66000366210938,
-      "low": 197.42010498046875,
-      "bars_left": 3
-    }
-  ],
+  "pending": [],
   "early": {
     "USA": {
       "date": "2026-12-08",
