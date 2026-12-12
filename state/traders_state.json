@@ -1,12 +1,29 @@
 {
   "scanned": {
     "GPW": "2026-12-11",
-    "USA": "2026-12-10",
-    "SUROWCE": "2026-12-10",
-    "INDEKSY": "2026-12-10",
-    "FX": "2026-12-10"
+    "USA": "2026-12-11",
+    "SUROWCE": "2026-12-11",
+    "INDEKSY": "2026-12-11",
+    "FX": "2026-12-11"
   },
-  "signals": [],
+  "signals": [
+    {
+      "group": "FX",
+      "ticker": "USDCAD=X",
+      "strategy": "O'Neil CAN SLIM",
+      "date": "2026-12-11",
+      "stop_pct": 0.08,
+      "target": 1.8008625507354736
+    },
+    {
+      "group": "FX",
+      "ticker": "USDPLN=X",
+      "strategy": "O'Neil CAN SLIM",
+      "date": "2026-12-11",
+      "stop_pct": 0.08,
+      "target": 5.201650261878967
+    }
+  ],
   "positions": [
     {
       "group": "FX",
@@ -17,7 +34,7 @@
       "entry": 0.8536400198936462,
       "stop": 0.7853488183021545,
       "target": 1.0660749673843384,
-      "checked": "2026-12-10",
+      "checked": "2026-12-11",
       "pending_exit": null
     },
     {
