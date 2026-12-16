@@ -1,9 +1,115 @@
 {
   "scanned": {
-    "GPW": "2026-12-04",
-    "USA": "2026-12-08"
+    "GPW": "2026-12-16",
+    "USA": "2026-12-16"
   },
-  "signals": [],
+  "signals": [
+    {
+      "market": "USA",
+      "ticker": "AAPL",
+      "rule": "CCI",
+      "date": "2026-12-16",
+      "atr": 7.207266642719179
+    },
+    {
+      "market": "USA",
+      "ticker": "CL",
+      "rule": "CCI",
+      "date": "2026-12-16",
+      "atr": 2.095927053334714
+    },
+    {
+      "market": "USA",
+      "ticker": "COP",
+      "rule": "CCI",
+      "date": "2026-12-16",
+      "atr": 3.526994955826784
+    },
+    {
+      "market": "USA",
+      "ticker": "COST",
+      "rule": "CCI",
+      "date": "2026-12-16",
+      "atr": 19.751916930638128
+    },
+    {
+      "market": "USA",
+      "ticker": "CVX",
+      "rule": "CCI",
+      "date": "2026-12-16",
+      "atr": 4.565812683978187
+    },
+    {
+      "market": "USA",
+      "ticker": "DUK",
+      "rule": "CCI",
+      "date": "2026-12-16",
+      "atr": 1.9694795345226117
+    },
+    {
+      "market": "USA",
+      "ticker": "GILD",
+      "rule": "CCI",
+      "date": "2026-12-16",
+      "atr": 4.471846348893824
+    },
+    {
+      "market": "USA",
+      "ticker": "MDLZ",
+      "rule": "CCI",
+      "date": "2026-12-16",
+      "atr": 1.400925486661183
+    },
+    {
+      "market": "USA",
+      "ticker": "PFE",
+      "rule": "CCI",
+      "date": "2026-12-16",
+      "atr": 0.7218005571534998
+    },
+    {
+      "market": "USA",
+      "ticker": "SPG",
+      "rule": "CCI",
+      "date": "2026-12-16",
+      "atr": 4.250415766389027
+    },
+    {
+      "market": "USA",
+      "ticker": "XOM",
+      "rule": "CCI",
+      "date": "2026-12-16",
+      "atr": 3.6550348833911923
+    },
+    {
+      "market": "GPW",
+      "ticker": "BNP.WA",
+      "rule": "CCI",
+      "date": "2026-12-16",
+      "atr": 6.3732561943921215
+    },
+    {
+      "market": "GPW",
+      "ticker": "ING.WA",
+      "rule": "CCI",
+      "date": "2026-12-16",
+      "atr": 13.643564203627472
+    },
+    {
+      "market": "GPW",
+      "ticker": "MIL.WA",
+      "rule": "CCI",
+      "date": "2026-12-16",
+      "atr": 0.8232278280433778
+    },
+    {
+      "market": "GPW",
+      "ticker": "VOX.WA",
+      "rule": "RSI2",
+      "date": "2026-12-16",
+      "atr": 5.216896553281988
+    }
+  ],
   "positions": [],
   "closed": []
 }
