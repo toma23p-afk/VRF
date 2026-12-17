@@ -1,6 +1,6 @@
 # Weryfikacja sygnałów VRF / WYPRZEDANIE / TRADERS / INSIDE
 
-Wygenerowano: 2026-12-17 20:21 (czas warszawski). Dane: Yahoo Finance. Wyniki w % od ceny wejścia, bez kosztów. **1D** – świece dzienne (dwa poziomy w jednej świecy → wersja konserwatywna, jak u agentów). **4H** – poziomy intraday sprawdzane na świecach 4H (dogrywka na 1h), reguły zamknięcia (SMA5, SMA50, limit sesji) na zamknięciu dnia. ⚠ – niejednoznaczna kolejność w świecy.
+Wygenerowano: 2026-12-17 20:26 (czas warszawski). Dane: Yahoo Finance. Wyniki w % od ceny wejścia, bez kosztów. **1D** – świece dzienne (dwa poziomy w jednej świecy → wersja konserwatywna, jak u agentów). **4H** – poziomy intraday sprawdzane na świecach 4H (dogrywka na 1h), reguły zamknięcia (SMA5, SMA50, limit sesji) na zamknięciu dnia. ⚠ – niejednoznaczna kolejność w świecy.
 
 ## Podsumowanie (transakcje zamknięte)
 
@@ -8,14 +8,14 @@ Wygenerowano: 2026-12-17 20:21 (czas warszawski). Dane: Yahoo Finance. Wyniki w 
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | VRF | 1D | 1 | 0 | 0% | -4.47% | -4.47% | – | -4.47% | -1.00 | 0 | – |
 | VRF | 4H | 1 | 0 | 0% | -4.47% | -4.47% | – | -4.47% | -1.00 | 0 | – |
-| WYPRZEDANIE | 1D | 0 | 0 | –% | +0.00% | – | – | – | – | 15 | +10.09% |
-| WYPRZEDANIE | 4H | 0 | 0 | –% | +0.00% | – | – | – | – | 15 | +10.09% |
-| TRADERS | 1D | 2 | 0 | 0% | -16.00% | -8.00% | – | -8.00% | -2.00 | 6 | -6.39% |
-| TRADERS | 4H | 2 | 0 | 0% | -16.00% | -8.00% | – | -8.00% | -2.00 | 6 | -6.39% |
+| WYPRZEDANIE | 1D | 0 | 0 | –% | +0.00% | – | – | – | – | 15 | +10.08% |
+| WYPRZEDANIE | 4H | 0 | 0 | –% | +0.00% | – | – | – | – | 15 | +10.08% |
+| TRADERS | 1D | 2 | 0 | 0% | -16.00% | -8.00% | – | -8.00% | -2.00 | 6 | -6.37% |
+| TRADERS | 4H | 2 | 0 | 0% | -16.00% | -8.00% | – | -8.00% | -2.00 | 6 | -6.37% |
 | INSIDE | 1D | 6 | 3 | 50% | +4.35% | +0.73% | +4.75% | -3.30% | 3.00 | 0 | – |
 | INSIDE | 4H | 6 | 3 | 50% | +5.62% | +0.94% | +5.17% | -3.30% | 3.60 | 0 | – |
-| RAZEM | 1D | 9 | 3 | 33% | -16.12% | -1.79% | +4.75% | -5.06% | 0.00 | 21 | +3.69% |
-| RAZEM | 4H | 9 | 3 | 33% | -14.85% | -1.65% | +5.17% | -5.06% | 0.60 | 21 | +3.69% |
+| RAZEM | 1D | 9 | 3 | 33% | -16.12% | -1.79% | +4.75% | -5.06% | 0.00 | 21 | +3.71% |
+| RAZEM | 4H | 9 | 3 | 33% | -14.85% | -1.65% | +5.17% | -5.06% | 0.60 | 21 | +3.71% |
 
 ## VRF
 
@@ -32,32 +32,32 @@ Wygenerowano: 2026-12-17 20:21 (czas warszawski). Dane: Yahoo Finance. Wyniki w 
 
 | Sygnał | Instrument | Strategia | Źródło | Wejście (1D) | Wynik 1D | Wynik 4H | Max zysk / max strata (4H) |
 |---|---|---|---|---|---|---|---|
-| 2026-12-16 | AAPL | CCI | alert | 326.05 (2026-12-17) | +0.76% (+0.11R) – otwarta 2026-12-17 (sesja trwa) | +0.76% (+0.11R) – otwarta 2026-12-17 (sesja trwa) | +0.00% / +0.00% |
+| 2026-12-16 | AAPL | CCI | alert | 326.05 (2026-12-17) | +0.88% (+0.13R) – otwarta 2026-12-17 (sesja trwa) | +0.88% (+0.13R) – otwarta 2026-12-17 (sesja trwa) | +0.00% / +0.00% |
 | 2026-12-16 | BNP | CCI | alert | 162.40 (2026-12-17) | +0.49% (+0.04R) – otwarta 2026-12-17 | +0.49% (+0.04R) – otwarta 2026-12-17 | +2.22% / -0.25% |
-| 2026-12-16 | CL | CCI | alert | 93.66 (2026-12-17) | +0.48% (+0.07R) – otwarta 2026-12-17 (sesja trwa) | +0.48% (+0.07R) – otwarta 2026-12-17 (sesja trwa) | +0.00% / +0.00% |
-| 2026-12-16 | COP | CCI | alert | 125.62 (2026-12-17) | +0.90% (+0.11R) – otwarta 2026-12-17 (sesja trwa) | +0.90% (+0.11R) – otwarta 2026-12-17 (sesja trwa) | +0.00% / +0.00% |
-| 2026-12-16 | COST | CCI | alert | 1 008.34 (2026-12-17) | +0.89% (+0.15R) – otwarta 2026-12-17 (sesja trwa) | +0.89% (+0.15R) – otwarta 2026-12-17 (sesja trwa) | +0.00% / +0.00% |
-| 2026-12-16 | CVX | CCI | alert | 195.41 (2026-12-17) | +0.82% (+0.12R) – otwarta 2026-12-17 (sesja trwa) | +0.82% (+0.12R) – otwarta 2026-12-17 (sesja trwa) | +0.00% / +0.00% |
-| 2026-12-16 | DUK | CCI | alert | 123.35 (2026-12-17) | +1.22% (+0.25R) – otwarta 2026-12-17 (sesja trwa) | +1.22% (+0.25R) – otwarta 2026-12-17 (sesja trwa) | +0.00% / +0.00% |
-| 2026-12-16 | GILD | CCI | alert | 154.70 (2026-12-17) | -0.35% (-0.04R) – otwarta 2026-12-17 (sesja trwa) | -0.35% (-0.04R) – otwarta 2026-12-17 (sesja trwa) | +0.00% / +0.00% |
+| 2026-12-16 | CL | CCI | alert | 93.66 (2026-12-17) | +0.42% (+0.06R) – otwarta 2026-12-17 (sesja trwa) | +0.42% (+0.06R) – otwarta 2026-12-17 (sesja trwa) | +0.00% / +0.00% |
+| 2026-12-16 | COP | CCI | alert | 125.62 (2026-12-17) | +1.00% (+0.12R) – otwarta 2026-12-17 (sesja trwa) | +1.00% (+0.12R) – otwarta 2026-12-17 (sesja trwa) | +0.00% / +0.00% |
+| 2026-12-16 | COST | CCI | alert | 1 008.34 (2026-12-17) | +0.76% (+0.13R) – otwarta 2026-12-17 (sesja trwa) | +0.76% (+0.13R) – otwarta 2026-12-17 (sesja trwa) | +0.00% / +0.00% |
+| 2026-12-16 | CVX | CCI | alert | 195.41 (2026-12-17) | +0.83% (+0.12R) – otwarta 2026-12-17 (sesja trwa) | +0.83% (+0.12R) – otwarta 2026-12-17 (sesja trwa) | +0.00% / +0.00% |
+| 2026-12-16 | DUK | CCI | alert | 123.35 (2026-12-17) | +1.17% (+0.24R) – otwarta 2026-12-17 (sesja trwa) | +1.17% (+0.24R) – otwarta 2026-12-17 (sesja trwa) | +0.00% / +0.00% |
+| 2026-12-16 | GILD | CCI | alert | 154.70 (2026-12-17) | -0.46% (-0.05R) – otwarta 2026-12-17 (sesja trwa) | -0.46% (-0.05R) – otwarta 2026-12-17 (sesja trwa) | +0.00% / +0.00% |
 | 2026-12-16 | ING | CCI | alert | 430.40 (2026-12-17) | +1.21% (+0.13R) – otwarta 2026-12-17 | +1.21% (+0.13R) – otwarta 2026-12-17 | +3.25% / +0.00% |
-| 2026-12-16 | MDLZ | CCI | alert | 61.70 (2026-12-17) | +1.01% (+0.15R) – otwarta 2026-12-17 (sesja trwa) | +1.01% (+0.15R) – otwarta 2026-12-17 (sesja trwa) | +0.00% / +0.00% |
+| 2026-12-16 | MDLZ | CCI | alert | 61.70 (2026-12-17) | +0.96% (+0.14R) – otwarta 2026-12-17 (sesja trwa) | +0.96% (+0.14R) – otwarta 2026-12-17 (sesja trwa) | +0.00% / +0.00% |
 | 2026-12-16 | MIL | CCI | alert | 20.30 (2026-12-17) | -0.15% (-0.01R) – otwarta 2026-12-17 | -0.15% (-0.01R) – otwarta 2026-12-17 | +0.89% / -0.94% |
-| 2026-12-16 | PFE | CCI | alert | 25.53 (2026-12-17) | +1.41% (+0.17R) – otwarta 2026-12-17 (sesja trwa) | +1.41% (+0.17R) – otwarta 2026-12-17 (sesja trwa) | +0.00% / +0.00% |
-| 2026-12-16 | SPG | CCI | alert | 217.47 (2026-12-17) | +1.50% (+0.26R) – otwarta 2026-12-17 (sesja trwa) | +1.50% (+0.26R) – otwarta 2026-12-17 (sesja trwa) | +0.00% / +0.00% |
+| 2026-12-16 | PFE | CCI | alert | 25.53 (2026-12-17) | +1.39% (+0.16R) – otwarta 2026-12-17 (sesja trwa) | +1.39% (+0.16R) – otwarta 2026-12-17 (sesja trwa) | +0.00% / +0.00% |
+| 2026-12-16 | SPG | CCI | alert | 217.47 (2026-12-17) | +1.60% (+0.27R) – otwarta 2026-12-17 (sesja trwa) | +1.60% (+0.27R) – otwarta 2026-12-17 (sesja trwa) | +0.00% / +0.00% |
 | 2026-12-16 | VOX | RSI2 | alert | 149.00 (2026-12-17) | -0.94% – otwarta 2026-12-17 | -0.94% – otwarta 2026-12-17 | +0.67% / -1.48% |
-| 2026-12-16 | XOM | CCI | alert | 148.65 (2026-12-17) | +0.84% (+0.11R) – otwarta 2026-12-17 (sesja trwa) | +0.84% (+0.11R) – otwarta 2026-12-17 (sesja trwa) | +0.00% / +0.00% |
+| 2026-12-16 | XOM | CCI | alert | 148.65 (2026-12-17) | +0.93% (+0.13R) – otwarta 2026-12-17 (sesja trwa) | +0.93% (+0.13R) – otwarta 2026-12-17 (sesja trwa) | +0.00% / +0.00% |
 
 ## TRADERS
 
 | Sygnał | Instrument | Strategia | Źródło | Wejście (1D) | Wynik 1D | Wynik 4H | Max zysk / max strata (4H) |
 |---|---|---|---|---|---|---|---|
-| 2026-12-04 | LPP (GPW) | O'Neil CAN SLIM | alert | 32 700.00 (2026-12-07) | -3.30% (-0.41R) – otwarta 2026-12-17 | -3.30% (-0.41R) – otwarta 2026-12-17 | +4.34% / -6.12% |
 | 2026-12-04 | LPP (GPW) | Minervini SEPA | alert | 32 700.00 (2026-12-07) | -3.30% (-0.45R) – otwarta 2026-12-17 | -3.30% (-0.45R) – otwarta 2026-12-17 | +4.34% / -6.12% |
-| 2026-12-04 | USDCHF (FX) | O'Neil CAN SLIM | alert | 0.8536 (2026-12-07) | +1.63% (+0.20R) – otwarta 2026-12-17 (sesja trwa) | +1.63% (+0.20R) – otwarta 2026-12-17 (sesja trwa) | +2.41% / -0.39% |
-| 2026-12-09 | PCO (GPW) | O'Neil CAN SLIM | alert | 55.50 (2026-12-10) | -8.00% (-1.00R) – SL 2026-12-15 | -8.00% (-1.00R) – SL 2026-12-15 | +0.86% / -8.54% |
+| 2026-12-04 | LPP (GPW) | O'Neil CAN SLIM | alert | 32 700.00 (2026-12-07) | -3.30% (-0.41R) – otwarta 2026-12-17 | -3.30% (-0.41R) – otwarta 2026-12-17 | +4.34% / -6.12% |
+| 2026-12-04 | USDCHF (FX) | O'Neil CAN SLIM | alert | 0.8536 (2026-12-07) | +1.64% (+0.20R) – otwarta 2026-12-17 (sesja trwa) | +1.64% (+0.20R) – otwarta 2026-12-17 (sesja trwa) | +2.41% / -0.39% |
 | 2026-12-09 | PCO (GPW) | Minervini SEPA | alert | 55.50 (2026-12-10) | -8.00% (-1.00R) – SL 2026-12-15 | -8.00% (-1.00R) – SL 2026-12-15 | +0.86% / -8.54% |
-| 2026-12-11 | USDCAD (FX) | O'Neil CAN SLIM | alert | 1.4378 (2026-12-14) | +0.45% (+0.06R) – otwarta 2026-12-17 (sesja trwa) | +0.45% (+0.06R) – otwarta 2026-12-17 (sesja trwa) | +0.79% / -0.07% |
+| 2026-12-09 | PCO (GPW) | O'Neil CAN SLIM | alert | 55.50 (2026-12-10) | -8.00% (-1.00R) – SL 2026-12-15 | -8.00% (-1.00R) – SL 2026-12-15 | +0.86% / -8.54% |
+| 2026-12-11 | USDCAD (FX) | O'Neil CAN SLIM | alert | 1.4378 (2026-12-14) | +0.47% (+0.06R) – otwarta 2026-12-17 (sesja trwa) | +0.47% (+0.06R) – otwarta 2026-12-17 (sesja trwa) | +0.79% / -0.07% |
 | 2026-12-11 | USDPLN (FX) | O'Neil CAN SLIM | alert | 4.1391 (2026-12-14) | +0.28% (+0.04R) – otwarta 2026-12-17 (sesja trwa) | +0.28% (+0.04R) – otwarta 2026-12-17 (sesja trwa) | +1.28% / -0.14% |
 | 2026-12-14 | CDR (GPW) | O'Neil CAN SLIM | alert | 302.00 (2026-12-15) | -2.15% (-0.27R) – otwarta 2026-12-17 | -2.15% (-0.27R) – otwarta 2026-12-17 | +0.66% / -3.74% |
 
