@@ -1,0 +1,33 @@
+name: EMA 9/26 – skuteczność alertów
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ema-skutecznosc]
+    paths: ["ema_verify/weryfikuj.py", "ema_verify/sygnaly.csv", ".github/workflows/ema_verify.yml"]
+
+permissions:
+  contents: write
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r requirements.txt tabulate
+      - name: Weryfikacja
+        run: |
+          python ema_verify/weryfikuj.py
+          cat ema_verify/raport.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Zapis raportu na gałęzi
+        run: |
+          git config user.name "vrf-bot"
+          git config user.email "vrf-bot@users.noreply.github.com"
+          git add ema_verify/
+          git diff --cached --quiet && exit 0
+          git commit -m "EMA 9/26 – raport skuteczności"
+          for i in 1 2 3; do git pull --rebase -q && git push && exit 0; sleep 5; done
