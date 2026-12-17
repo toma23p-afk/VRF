@@ -1,6 +1,6 @@
 {
   "scanned": {
-    "GPW": "2026-12-16",
+    "GPW": "2026-12-17",
     "USA": "2026-12-16"
   },
   "signals": [
@@ -80,36 +80,53 @@
       "rule": "CCI",
       "date": "2026-12-16",
       "atr": 3.6550348833911923
-    },
+    }
+  ],
+  "positions": [
     {
       "market": "GPW",
       "ticker": "BNP.WA",
       "rule": "CCI",
-      "date": "2026-12-16",
-      "atr": 6.3732561943921215
+      "signal_date": "2026-12-16",
+      "entry_date": "2026-12-17",
+      "entry": 162.39999389648438,
+      "sl": 143.280225313308,
+      "sessions": 1,
+      "checked": "2026-12-17"
     },
     {
       "market": "GPW",
       "ticker": "ING.WA",
       "rule": "CCI",
-      "date": "2026-12-16",
-      "atr": 13.643564203627472
+      "signal_date": "2026-12-16",
+      "entry_date": "2026-12-17",
+      "entry": 430.3999938964844,
+      "sl": 389.46930128560194,
+      "sessions": 1,
+      "checked": "2026-12-17"
     },
     {
       "market": "GPW",
       "ticker": "MIL.WA",
       "rule": "CCI",
-      "date": "2026-12-16",
-      "atr": 0.8232278280433778
+      "signal_date": "2026-12-16",
+      "entry_date": "2026-12-17",
+      "entry": 20.299999237060547,
+      "sl": 17.830315752930414,
+      "sessions": 1,
+      "checked": "2026-12-17"
     },
     {
       "market": "GPW",
       "ticker": "VOX.WA",
       "rule": "RSI2",
-      "date": "2026-12-16",
-      "atr": 5.216896553281988
+      "signal_date": "2026-12-16",
+      "entry_date": "2026-12-17",
+      "entry": 149.0,
+      "sl": null,
+      "sessions": 1,
+      "checked": "2026-12-17"
     }
   ],
-  "positions": [],
   "closed": []
 }
