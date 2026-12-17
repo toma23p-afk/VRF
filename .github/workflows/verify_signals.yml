@@ -1,0 +1,39 @@
+name: Weryfikacja sygnałów
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [verify-signals]
+    paths: ["verify_signals.py", ".github/workflows/verify_signals.yml"]
+
+permissions:
+  contents: write
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # historia alertów (także z czasów Telegrama)
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r requirements.txt
+      - name: Weryfikacja
+        run: |
+          python verify_signals.py
+          cat verify/raport.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: weryfikacja-sygnalow
+          path: verify/
+      - name: Zapis raportu na gałęzi
+        run: |
+          git config user.name "vrf-bot"
+          git config user.email "vrf-bot@users.noreply.github.com"
+          git add verify/
+          git diff --cached --quiet && exit 0
+          git commit -m "Weryfikacja sygnałów – raport"
+          for i in 1 2 3; do git pull --rebase -q && git push && exit 0; sleep 5; done
