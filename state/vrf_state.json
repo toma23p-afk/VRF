@@ -1,12 +1,22 @@
 {
   "scanned": {
-    "GPW": "2026-12-16",
+    "GPW": "2026-12-17",
     "USA": "2026-12-16"
   },
-  "pending": [],
+  "pending": [
+    {
+      "market": "GPW",
+      "ticker": "KTY.WA",
+      "side": "LONG",
+      "date": "2026-12-17",
+      "high": 1155.0,
+      "low": 1065.0,
+      "bars_left": 3
+    }
+  ],
   "early": {
     "USA": {
-      "date": "2026-12-16",
+      "date": "2026-12-17",
       "tickers": []
     },
     "GPW": {
