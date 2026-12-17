@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches: [ema-skutecznosc]
-    paths: ["ema_verify/weryfikuj.py", "ema_verify/sygnaly.csv", ".github/workflows/ema_verify.yml"]
+    paths: ["ema_verify/siatka.py", "ema_verify/weryfikuj.py", "ema_verify/sygnaly.csv", ".github/workflows/ema_verify.yml"]
 
 permissions:
   contents: write
@@ -22,7 +22,8 @@ jobs:
       - name: Weryfikacja
         run: |
           python ema_verify/weryfikuj.py
-          cat ema_verify/raport.md >> "$GITHUB_STEP_SUMMARY"
+          python ema_verify/siatka.py
+          cat ema_verify/siatka.md >> "$GITHUB_STEP_SUMMARY"
       - name: Zapis raportu na gałęzi
         run: |
           git config user.name "vrf-bot"
