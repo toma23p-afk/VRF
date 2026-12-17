@@ -1,87 +1,9 @@
 {
   "scanned": {
     "GPW": "2026-12-17",
-    "USA": "2026-12-16"
+    "USA": "2026-12-17"
   },
-  "signals": [
-    {
-      "market": "USA",
-      "ticker": "AAPL",
-      "rule": "CCI",
-      "date": "2026-12-16",
-      "atr": 7.207266642719179
-    },
-    {
-      "market": "USA",
-      "ticker": "CL",
-      "rule": "CCI",
-      "date": "2026-12-16",
-      "atr": 2.095927053334714
-    },
-    {
-      "market": "USA",
-      "ticker": "COP",
-      "rule": "CCI",
-      "date": "2026-12-16",
-      "atr": 3.526994955826784
-    },
-    {
-      "market": "USA",
-      "ticker": "COST",
-      "rule": "CCI",
-      "date": "2026-12-16",
-      "atr": 19.751916930638128
-    },
-    {
-      "market": "USA",
-      "ticker": "CVX",
-      "rule": "CCI",
-      "date": "2026-12-16",
-      "atr": 4.565812683978187
-    },
-    {
-      "market": "USA",
-      "ticker": "DUK",
-      "rule": "CCI",
-      "date": "2026-12-16",
-      "atr": 1.9694795345226117
-    },
-    {
-      "market": "USA",
-      "ticker": "GILD",
-      "rule": "CCI",
-      "date": "2026-12-16",
-      "atr": 4.471846348893824
-    },
-    {
-      "market": "USA",
-      "ticker": "MDLZ",
-      "rule": "CCI",
-      "date": "2026-12-16",
-      "atr": 1.400925486661183
-    },
-    {
-      "market": "USA",
-      "ticker": "PFE",
-      "rule": "CCI",
-      "date": "2026-12-16",
-      "atr": 0.7218005571534998
-    },
-    {
-      "market": "USA",
-      "ticker": "SPG",
-      "rule": "CCI",
-      "date": "2026-12-16",
-      "atr": 4.250415766389027
-    },
-    {
-      "market": "USA",
-      "ticker": "XOM",
-      "rule": "CCI",
-      "date": "2026-12-16",
-      "atr": 3.6550348833911923
-    }
-  ],
+  "signals": [],
   "positions": [
     {
       "market": "GPW",
@@ -126,7 +48,141 @@
       "sl": null,
       "sessions": 1,
       "checked": "2026-12-17"
+    },
+    {
+      "market": "USA",
+      "ticker": "AAPL",
+      "rule": "CCI",
+      "signal_date": "2026-12-16",
+      "entry_date": "2026-12-17",
+      "entry": 326.04998779296875,
+      "sl": 304.4281878648112,
+      "sessions": 1,
+      "checked": "2026-12-17"
+    },
+    {
+      "market": "USA",
+      "ticker": "CL",
+      "rule": "CCI",
+      "signal_date": "2026-12-16",
+      "entry_date": "2026-12-17",
+      "entry": 93.66000366210938,
+      "sl": 87.37222250210523,
+      "sessions": 1,
+      "checked": "2026-12-17"
+    },
+    {
+      "market": "USA",
+      "ticker": "COST",
+      "rule": "CCI",
+      "signal_date": "2026-12-16",
+      "entry_date": "2026-12-17",
+      "entry": 1008.3400268554688,
+      "sl": 949.0842760635544,
+      "sessions": 1,
+      "checked": "2026-12-17"
+    },
+    {
+      "market": "USA",
+      "ticker": "DUK",
+      "rule": "CCI",
+      "signal_date": "2026-12-16",
+      "entry_date": "2026-12-17",
+      "entry": 123.3499984741211,
+      "sl": 117.44155987055326,
+      "sessions": 1,
+      "checked": "2026-12-17"
+    },
+    {
+      "market": "USA",
+      "ticker": "GILD",
+      "rule": "CCI",
+      "signal_date": "2026-12-16",
+      "entry_date": "2026-12-17",
+      "entry": 154.69500732421875,
+      "sl": 141.27946827753726,
+      "sessions": 1,
+      "checked": "2026-12-17"
+    },
+    {
+      "market": "USA",
+      "ticker": "MDLZ",
+      "rule": "CCI",
+      "signal_date": "2026-12-16",
+      "entry_date": "2026-12-17",
+      "entry": 61.70000076293945,
+      "sl": 57.49722430295591,
+      "sessions": 1,
+      "checked": "2026-12-17"
+    },
+    {
+      "market": "USA",
+      "ticker": "PFE",
+      "rule": "CCI",
+      "signal_date": "2026-12-16",
+      "entry_date": "2026-12-17",
+      "entry": 25.530000686645508,
+      "sl": 23.364599015185007,
+      "sessions": 1,
+      "checked": "2026-12-17"
+    },
+    {
+      "market": "USA",
+      "ticker": "SPG",
+      "rule": "CCI",
+      "signal_date": "2026-12-16",
+      "entry_date": "2026-12-17",
+      "entry": 217.47000122070312,
+      "sl": 204.71875392153603,
+      "sessions": 1,
+      "checked": "2026-12-17"
     }
   ],
-  "closed": []
+  "closed": [
+    {
+      "market": "USA",
+      "ticker": "COP",
+      "rule": "CCI",
+      "signal_date": "2026-12-16",
+      "entry_date": "2026-12-17",
+      "entry": 125.62000274658203,
+      "sl": 115.03901787910168,
+      "sessions": 1,
+      "checked": "2026-12-17",
+      "exit_date": "2026-12-17",
+      "exit": 127.06999969482422,
+      "reason": "odbicie (zamknięcie nad SMA5)",
+      "ret_pct": 1.15
+    },
+    {
+      "market": "USA",
+      "ticker": "CVX",
+      "rule": "CCI",
+      "signal_date": "2026-12-16",
+      "entry_date": "2026-12-17",
+      "entry": 195.41000366210938,
+      "sl": 181.7125656101748,
+      "sessions": 1,
+      "checked": "2026-12-17",
+      "exit_date": "2026-12-17",
+      "exit": 196.74000549316406,
+      "reason": "odbicie (zamknięcie nad SMA5)",
+      "ret_pct": 0.68
+    },
+    {
+      "market": "USA",
+      "ticker": "XOM",
+      "rule": "CCI",
+      "signal_date": "2026-12-16",
+      "entry_date": "2026-12-17",
+      "entry": 148.65499877929688,
+      "sl": 137.6898941291233,
+      "sessions": 1,
+      "checked": "2026-12-17",
+      "exit_date": "2026-12-17",
+      "exit": 150.1300048828125,
+      "reason": "odbicie (zamknięcie nad SMA5)",
+      "ret_pct": 0.99
+    }
+  ]
 }
