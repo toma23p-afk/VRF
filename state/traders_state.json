@@ -1,7 +1,7 @@
 {
   "scanned": {
-    "GPW": "2026-12-15",
-    "USA": "2026-12-15",
+    "GPW": "2026-12-16",
+    "USA": "2026-12-16",
     "SUROWCE": "2026-12-16",
     "INDEKSY": "2026-12-16",
     "FX": "2026-12-16"
@@ -29,7 +29,7 @@
       "entry": 32700.0,
       "stop": 30286.4,
       "target": null,
-      "checked": "2026-12-15",
+      "checked": "2026-12-16",
       "pending_exit": null
     },
     {
@@ -41,7 +41,7 @@
       "entry": 32700.0,
       "stop": 30084.0,
       "target": 41150.0,
-      "checked": "2026-12-15",
+      "checked": "2026-12-16",
       "pending_exit": null
     },
     {
@@ -77,7 +77,7 @@
       "entry": 302.0,
       "stop": 277.84000000000003,
       "target": 377.5,
-      "checked": "2026-12-15",
+      "checked": "2026-12-16",
       "pending_exit": null
     }
   ],
