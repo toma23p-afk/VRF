@@ -19,6 +19,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import yfinance as yf
+from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
 
 import config as C
 from inside_agent import INDICES, WIG20_SOURCES
@@ -190,11 +192,37 @@ def _dl(sym, interval, period):
     return None
 
 
+def session_close(ticker):
+    """Strefa i godzina zamknięcia sesji – niezamknięta dzisiejsza świeca nie wchodzi do reguł."""
+    if ticker in INDICES:
+        return INDICES[ticker][1], INDICES[ticker][2]
+    if ticker.endswith(".WA"):
+        return "Europe/Warsaw", "17:05"
+    if ticker.endswith("=X"):
+        return "UTC", "21:00"
+    if ticker.endswith("=F"):
+        return "America/New_York", "17:00"
+    return "America/New_York", "16:00"
+
+
+def drop_unfinished(d, ticker):
+    tz, close = session_close(ticker)
+    now = datetime.now(ZoneInfo(tz))
+    h, m = map(int, close.split(":"))
+    finished = now >= now.replace(hour=h, minute=m, second=0, microsecond=0) + timedelta(minutes=25)
+    today = now.strftime("%Y-%m-%d")
+    live = None
+    if len(d) and d.index[-1] >= today and not finished:
+        live = (d.index[-1], float(d["Close"].iloc[-1]))
+        d = d.iloc[:-1]
+    return d, live
+
+
 def data(ticker):
     if ticker in _cache:
         return _cache[ticker]
     syms = WIG20_SOURCES if ticker == "WIG20" else [ticker]
-    res = (None, None, None)
+    res = (None, None, None, None)
     for sym in syms:
         d = _dl(sym, "1d", "1y")
         if d is None:
@@ -208,15 +236,30 @@ def data(ticker):
                 agg = g.groupby(grp).agg({"Open": "first", "High": "max", "Low": "min", "Close": "last"})
                 h4[day] = (list(agg.itertuples(index=False)), list(g.itertuples(index=False)))
         d.index = d.index.strftime("%Y-%m-%d")
+        d = d[~d.index.duplicated(keep="last")]
+        d, live = drop_unfinished(d, ticker)
+        d = d.copy()
         d["sma5"] = d["Close"].rolling(5).mean()
         d["sma50"] = d["Close"].rolling(50).mean()
-        res = (d, h4, sym)
+        h4 = {k: v for k, v in h4.items() if k <= d.index[-1]}
+        res = (d, h4, sym, live)
         break
     _cache[ticker] = res
     return res
 
 
 # ------------------------------------------------------------------ symulacja
+_opens = {}
+
+
+def _dl_open(ticker, day):
+    """Otwarcie trwającej sesji (z 1h), gdy dzienna świeca jest jeszcze niezamknięta."""
+    sym = data(ticker)[2]
+    df = _dl(sym, "1d", "5d")
+    df.index = df.index.strftime("%Y-%m-%d")
+    return df.loc[day, "Open"] if day in df.index else np.nan
+
+
 class Bar:
     def __init__(self, o, h, l, c):
         self.Open, self.High, self.Low, self.Close = o, h, l, c
@@ -232,7 +275,7 @@ def subbars(day, row, h4, mode):
 
 
 def simulate(s, mode, target_R=None):
-    d, h4, src = data(s["ticker"])
+    d, h4, src, live = data(s["ticker"])
     r = {"mode": mode, "status": "brak danych", "src": src}
     if d is None:
         return r
@@ -253,9 +296,14 @@ def simulate(s, mode, target_R=None):
     # ---------- wejście
     if s["entry_type"] == "open":
         if not after:
-            return {**r, "status": "czeka na wejście"}
-        entry_day = after[0]
-        entry = float(d.loc[entry_day, "Open"])
+            if live and live[0] > sdate:   # wejście na dzisiejszym otwarciu, sesja trwa
+                entry_day = live[0]
+                entry = float(_dl_open(s["ticker"], live[0]))
+            else:
+                return {**r, "status": "czeka na wejście"}
+        else:
+            entry_day = after[0]
+            entry = float(d.loc[entry_day, "Open"])
         if s.get("sl_abs") is not None:
             sl = s["sl_abs"]
         elif s.get("sl_pct"):
@@ -308,6 +356,11 @@ def simulate(s, mode, target_R=None):
 
     # ---------- prowadzenie pozycji
     days = [x for x in d.index if x >= entry_day]
+    if not days:   # wejście dziś, sesja jeszcze trwa
+        if live:
+            return {**done(r, s, entry, entry_day, live[1], f"{live[0]} (sesja trwa)", "otwarta", sl, 0.0, 0.0, flags),
+                    "status": "otwarta"}
+        return {**r, "status": "czeka na wejście"}
     mfe = mae = 0.0
     sessions = 0
     pending_exit = False
@@ -348,8 +401,10 @@ def simulate(s, mode, target_R=None):
             continue
         if s.get("time_exit") and sessions >= s["time_exit"]:
             return done(r, s, entry, entry_day, c, day, f"limit {s['time_exit']} sesji", sl, mfe, mae, flags)
-    last = days[-1]
-    res = done(r, s, entry, entry_day, float(d.loc[last, "Close"]), last, "otwarta", sl, mfe, mae, flags)
+    last, px = days[-1], float(d.loc[days[-1], "Close"])
+    if live:   # wycena otwartej pozycji po bieżącej cenie (sesja jeszcze trwa)
+        last, px = f"{live[0]} (sesja trwa)", live[1]
+    res = done(r, s, entry, entry_day, px, last, "otwarta", sl, mfe, mae, flags)
     res["status"] = "otwarta"
     if pending_exit:
         res["reason"] = "otwarta – sprzedaż na najbliższym otwarciu (zamknięcie pod SMA50)"
@@ -376,7 +431,9 @@ def done(r, s, entry, eday, px, xday, reason, sl, mfe, mae, flags):
 
 
 # ------------------------------------------------------------------ raport
-def fmt(x, d=2):
+def fmt(x, d=None):
+    if d is None:
+        d = 4 if isinstance(x, (int, float)) and abs(x) < 10 else 2
     return "–" if x is None or (isinstance(x, float) and np.isnan(x)) else f"{x:,.{d}f}".replace(",", " ")
 
 
@@ -412,6 +469,14 @@ def main():
     OUT.mkdir(exist_ok=True)
     sigs = collect()
     print(f"Sygnałów: {len(sigs)}")
+    for s in sigs:
+        if s["signal_date"] is None:
+            d = data(s["ticker"])[0]
+            if d is not None:
+                ld = local_date(s["ts"], s["tz"])
+                prev = [x for x in d.index if x <= ld]
+                live = data(s["ticker"])[3]
+                s["signal_date"] = live[0] if live and live[0] <= ld and (not prev or live[0] > prev[-1]) else (prev[-1] if prev else None)
     rows = []
     for s in sigs:
         if s["agent"] == "VRF":   # VRF: trzy warianty celu, główny 3R (jak w alercie POTW)
@@ -458,7 +523,7 @@ def main():
                 L.append(f"| {a} | {mode} | 0 | – | – | – | – | – | – | – | 0 | – |")
                 continue
             L.append(f"| {a} | {mode} | {st['n']} | {st['wins']} | {fmt(st['winrate'], 0)}% | {pct(st['sum'])} | "
-                     f"{pct(st['avg'])} | {pct(st['avgwin'])} | {pct(st['avgloss'])} | {fmt(st['sumR'])} | "
+                     f"{pct(st['avg'])} | {pct(st['avgwin'])} | {pct(st['avgloss'])} | {fmt(st['sumR'], 2)} | "
                      f"{st['open']} | {pct(st['open_sum']) if st['open'] else '–'} |")
     L.append("")
     for a in ("VRF", "WYPRZEDANIE", "TRADERS", "INSIDE"):
