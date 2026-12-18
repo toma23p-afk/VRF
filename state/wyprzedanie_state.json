@@ -1,21 +1,10 @@
 {
   "scanned": {
-    "GPW": "2026-12-17",
+    "GPW": "2026-12-18",
     "USA": "2026-12-17"
   },
   "signals": [],
   "positions": [
-    {
-      "market": "GPW",
-      "ticker": "BNP.WA",
-      "rule": "CCI",
-      "signal_date": "2026-12-16",
-      "entry_date": "2026-12-17",
-      "entry": 162.39999389648438,
-      "sl": 143.280225313308,
-      "sessions": 1,
-      "checked": "2026-12-17"
-    },
     {
       "market": "GPW",
       "ticker": "ING.WA",
@@ -24,8 +13,8 @@
       "entry_date": "2026-12-17",
       "entry": 430.3999938964844,
       "sl": 389.46930128560194,
-      "sessions": 1,
-      "checked": "2026-12-17"
+      "sessions": 2,
+      "checked": "2026-12-18"
     },
     {
       "market": "GPW",
@@ -35,19 +24,8 @@
       "entry_date": "2026-12-17",
       "entry": 20.299999237060547,
       "sl": 17.830315752930414,
-      "sessions": 1,
-      "checked": "2026-12-17"
-    },
-    {
-      "market": "GPW",
-      "ticker": "VOX.WA",
-      "rule": "RSI2",
-      "signal_date": "2026-12-16",
-      "entry_date": "2026-12-17",
-      "entry": 149.0,
-      "sl": null,
-      "sessions": 1,
-      "checked": "2026-12-17"
+      "sessions": 2,
+      "checked": "2026-12-18"
     },
     {
       "market": "USA",
@@ -183,6 +161,36 @@
       "exit": 150.1300048828125,
       "reason": "odbicie (zamknięcie nad SMA5)",
       "ret_pct": 0.99
+    },
+    {
+      "market": "GPW",
+      "ticker": "BNP.WA",
+      "rule": "CCI",
+      "signal_date": "2026-12-16",
+      "entry_date": "2026-12-17",
+      "entry": 162.39999389648438,
+      "sl": 143.280225313308,
+      "sessions": 2,
+      "checked": "2026-12-18",
+      "exit_date": "2026-12-18",
+      "exit": 168.60000610351562,
+      "reason": "odbicie (zamknięcie nad SMA5)",
+      "ret_pct": 3.82
+    },
+    {
+      "market": "GPW",
+      "ticker": "VOX.WA",
+      "rule": "RSI2",
+      "signal_date": "2026-12-16",
+      "entry_date": "2026-12-17",
+      "entry": 149.0,
+      "sl": null,
+      "sessions": 2,
+      "checked": "2026-12-18",
+      "exit_date": "2026-12-18",
+      "exit": 149.1999969482422,
+      "reason": "odbicie (zamknięcie nad SMA5)",
+      "ret_pct": 0.13
     }
   ]
 }
