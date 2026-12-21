@@ -1,43 +1,10 @@
 {
   "scanned": {
-    "GPW": "2026-12-18",
-    "USA": "2026-12-18"
+    "GPW": "2026-12-21",
+    "USA": "2026-12-21"
   },
   "signals": [],
   "positions": [
-    {
-      "market": "GPW",
-      "ticker": "ING.WA",
-      "rule": "CCI",
-      "signal_date": "2026-12-16",
-      "entry_date": "2026-12-17",
-      "entry": 430.3999938964844,
-      "sl": 389.46930128560194,
-      "sessions": 2,
-      "checked": "2026-12-18"
-    },
-    {
-      "market": "GPW",
-      "ticker": "MIL.WA",
-      "rule": "CCI",
-      "signal_date": "2026-12-16",
-      "entry_date": "2026-12-17",
-      "entry": 20.299999237060547,
-      "sl": 17.830315752930414,
-      "sessions": 2,
-      "checked": "2026-12-18"
-    },
-    {
-      "market": "USA",
-      "ticker": "PFE",
-      "rule": "CCI",
-      "signal_date": "2026-12-16",
-      "entry_date": "2026-12-17",
-      "entry": 25.530000686645508,
-      "sl": 23.364599015185007,
-      "sessions": 2,
-      "checked": "2026-12-18"
-    },
     {
       "market": "USA",
       "ticker": "SPG",
@@ -46,8 +13,8 @@
       "entry_date": "2026-12-17",
       "entry": 217.47000122070312,
       "sl": 204.71875392153603,
-      "sessions": 2,
-      "checked": "2026-12-18"
+      "sessions": 3,
+      "checked": "2026-12-21"
     }
   ],
   "closed": [
@@ -215,6 +182,51 @@
       "exit": 63.11000061035156,
       "reason": "odbicie (zamknięcie nad SMA5)",
       "ret_pct": 2.29
+    },
+    {
+      "market": "USA",
+      "ticker": "PFE",
+      "rule": "CCI",
+      "signal_date": "2026-12-16",
+      "entry_date": "2026-12-17",
+      "entry": 25.530000686645508,
+      "sl": 23.364599015185007,
+      "sessions": 3,
+      "checked": "2026-12-21",
+      "exit_date": "2026-12-21",
+      "exit": 26.110000610351562,
+      "reason": "odbicie (zamknięcie nad SMA5)",
+      "ret_pct": 2.27
+    },
+    {
+      "market": "GPW",
+      "ticker": "ING.WA",
+      "rule": "CCI",
+      "signal_date": "2026-12-16",
+      "entry_date": "2026-12-17",
+      "entry": 430.3999938964844,
+      "sl": 389.46930128560194,
+      "sessions": 3,
+      "checked": "2026-12-21",
+      "exit_date": "2026-12-21",
+      "exit": 449.79998779296875,
+      "reason": "odbicie (zamknięcie nad SMA5)",
+      "ret_pct": 4.51
+    },
+    {
+      "market": "GPW",
+      "ticker": "MIL.WA",
+      "rule": "CCI",
+      "signal_date": "2026-12-16",
+      "entry_date": "2026-12-17",
+      "entry": 20.299999237060547,
+      "sl": 17.830315752930414,
+      "sessions": 3,
+      "checked": "2026-12-21",
+      "exit_date": "2026-12-21",
+      "exit": 20.709999084472656,
+      "reason": "odbicie (zamknięcie nad SMA5)",
+      "ret_pct": 2.02
     }
   ]
 }
