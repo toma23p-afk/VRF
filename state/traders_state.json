@@ -1,20 +1,12 @@
 {
   "scanned": {
     "GPW": "2026-12-18",
-    "USA": "2026-12-18",
-    "SUROWCE": "2026-12-18",
-    "INDEKSY": "2026-12-18",
-    "FX": "2026-12-18"
+    "USA": "2026-12-21",
+    "SUROWCE": "2026-12-21",
+    "INDEKSY": "2026-12-21",
+    "FX": "2026-12-21"
   },
   "signals": [
-    {
-      "group": "USA",
-      "ticker": "CSCO",
-      "strategy": "O'Neil CAN SLIM",
-      "date": "2026-12-18",
-      "stop_pct": 0.08,
-      "target": 163.7125015258789
-    },
     {
       "group": "GPW",
       "ticker": "ALE.WA",
@@ -29,6 +21,13 @@
       "date": "2026-12-18",
       "stop_pct": 0.08,
       "target": 90.82500457763672
+    },
+    {
+      "group": "USA",
+      "ticker": "GM",
+      "strategy": "Minervini SEPA",
+      "date": "2026-12-21",
+      "stop": 84.11560028076173
     }
   ],
   "positions": [
@@ -41,7 +40,7 @@
       "entry": 0.8536400198936462,
       "stop": 0.7853488183021545,
       "target": 1.0660749673843384,
-      "checked": "2026-12-18",
+      "checked": "2026-12-21",
       "pending_exit": null
     },
     {
@@ -77,7 +76,7 @@
       "entry": 1.4378399848937988,
       "stop": 1.322812786102295,
       "target": 1.8008625507354736,
-      "checked": "2026-12-18",
+      "checked": "2026-12-21",
       "pending_exit": null
     },
     {
@@ -89,7 +88,7 @@
       "entry": 4.139090061187744,
       "stop": 3.8079628562927246,
       "target": 5.201650261878967,
-      "checked": "2026-12-18",
+      "checked": "2026-12-21",
       "pending_exit": null
     },
     {
@@ -102,6 +101,18 @@
       "stop": 277.84000000000003,
       "target": 377.5,
       "checked": "2026-12-18",
+      "pending_exit": null
+    },
+    {
+      "group": "USA",
+      "ticker": "CSCO",
+      "strategy": "O'Neil CAN SLIM",
+      "signal_date": "2026-12-18",
+      "entry_date": "2026-12-21",
+      "entry": 130.42999267578125,
+      "stop": 119.99559326171875,
+      "target": 163.7125015258789,
+      "checked": "2026-12-21",
       "pending_exit": null
     }
   ],
