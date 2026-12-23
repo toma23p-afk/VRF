@@ -20,6 +20,8 @@ jobs:
         with:
           python-version: "3.11"
       - run: pip install -r requirements.txt tabulate
+      - name: Indeksy GPW od poczatku roku
+        run: python momentum/indeksy_ytd.py
       - name: Ranking momentum 12-1
         run: |
           python momentum/momentum_12_1.py --n "${{ inputs.n || '10' }}" --out momentum/wyniki | tee momentum_log.txt
