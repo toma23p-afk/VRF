@@ -1,0 +1,27 @@
+name: Momentum 12-1 (GPW + USA)
+
+on:
+  workflow_dispatch:
+    inputs:
+      n:
+        description: "Liczba spółek w portfelu"
+        default: "10"
+
+jobs:
+  momentum:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r requirements.txt tabulate
+      - name: Ranking momentum 12-1
+        run: |
+          python momentum/momentum_12_1.py --n "${{ inputs.n || '10' }}" --out momentum/wyniki | tee momentum_log.txt
+          cat momentum/wyniki/momentum.md >> $GITHUB_STEP_SUMMARY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: momentum-12-1
+          path: momentum/wyniki/
