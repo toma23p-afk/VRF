@@ -1,6 +1,9 @@
 name: Momentum 12-1 (GPW + USA)
 
 on:
+  push:
+    branches: [momentum-12-1]
+    paths: ["momentum/**", ".github/workflows/momentum.yml"]
   workflow_dispatch:
     inputs:
       n:
