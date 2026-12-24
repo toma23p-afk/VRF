@@ -14,7 +14,7 @@ for page in range(1, 8):
     new = dict(re.findall(r">([A-Z0-9]{2,5}) \(([^)<]{2,40})\)<", html))
     if page > 1 and not set(new) - set(pairs): break
     pairs.update(new)
-for t in ["ETFBW20TR", "ETFBM40TR", "ETFBS80TR"]:
+for t in ["ETFBW20TR", "ETFBM40TR", "ETFBS80TR"] + "PGE PZU JSW XTB GPW DOM ERG MFO TIM APS ATG ATM ART BRG BNP B24 BCS BML CLN CIE CNT DIA DPL EHG ELZ EMC ENT ESS FMF GEA FMG GOP GNB GCN HLD IDA IMS INC KCI KGL KSW MPH MCP MOJ MSW MSZ MSP OEX OTS PMP PGN PHN POZ PJP R22 SWG SEN SES SUW ULG VGO VRG WOJ PUE ZUE ALI AML KRK MCI SHO SVRS BSC BOS LTS LCC DIG PLX PSW".split():
     pairs.setdefault(t, t)
 print("tickery:", len(pairs))
 json.dump(pairs, open(OUT / "gpw_nazwy.json", "w"), ensure_ascii=False, indent=0)
