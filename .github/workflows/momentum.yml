@@ -3,7 +3,7 @@ name: Momentum 12-1 (GPW + USA)
 on:
   push:
     branches: [momentum-12-1]
-    paths: ["momentum/**", ".github/workflows/momentum.yml"]
+    paths: ["momentum/momentum_12_1.py", "momentum/indeksy_ytd.py", ".github/workflows/momentum.yml"]
   workflow_dispatch:
     inputs:
       n:
