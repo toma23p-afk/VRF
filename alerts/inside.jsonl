@@ -40,3 +40,5 @@
 {"ts": "2026-12-30T22:46:43+00:00", "agent": "INSIDE", "kind": "anulowany", "text": "⚪ INSIDE ANULOWANY – Nasdaq 100: w sesji 2026-12-30 wybicie dołem (pod 27 651.71). Usuń zlecenie kupna 27 949.28."}
 {"ts": "2026-12-30T22:46:43+00:00", "agent": "INSIDE", "kind": "wyjscie", "text": "🔴 INSIDE WYJŚCIE – Dow Jones: SL\nWejście 50 554.51 (2026-12-29) → wyjście 50 223.47 (2026-12-30)\nWynik: -1.00R (-0.65%, bez kosztów)"}
 {"ts": "2026-12-30T22:46:44+00:00", "agent": "INSIDE", "kind": "wyjscie", "text": "🔴 INSIDE WYJŚCIE – Euro Stoxx 50: SL\nWejście 6 261.96 (2026-12-28) → wyjście 0.00 (2026-12-30)\nWynik: -84.13R (-100.00%, bez kosztów)"}
+{"ts": "2026-12-31T16:48:16+00:00", "agent": "INSIDE", "kind": "wejscie", "text": "✅ INSIDE WEJŚCIE – Hang Seng: zlecenie wykonane 2026-12-30 po 22 684.93\nSL 22 330.91 (−1.56%), cel 2R 23 392.97 (+3.12%), wyjście najpóźniej na zamknięciu 10. sesji"}
+{"ts": "2026-12-31T16:48:17+00:00", "agent": "INSIDE", "kind": "anulowany", "text": "⚪ INSIDE ANULOWANY – ASX 200: w sesji 2026-12-31 wybicie dołem (pod 9 026.90). Usuń zlecenie kupna 9 107.80."}
