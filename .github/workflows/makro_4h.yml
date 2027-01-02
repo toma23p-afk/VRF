@@ -1,0 +1,35 @@
+name: Makro 4H (DAX + USA)
+
+on:
+  push:
+    branches: [makro-4h]
+    paths: ["makro/makro_4h.py", ".github/workflows/makro_4h.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  makro:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r requirements.txt
+      - run: |
+          python makro/makro_4h.py --out makro/wyniki
+          cat makro/wyniki/makro_4h.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: makro-4h
+          path: makro/wyniki/
+      - name: Zapis wynikow na galezi makro-4h
+        if: github.ref == 'refs/heads/makro-4h'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add makro/wyniki/makro_4h.md makro/wyniki/zdarzenia.csv
+          git diff --cached --quiet || { git commit -m "Wyniki makro 4H [skip ci]"; git push; }
