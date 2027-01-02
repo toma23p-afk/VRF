@@ -14,6 +14,7 @@ import numpy as np
 import pandas as pd
 
 TZ = "Europe/Warsaw"
+START = "2025-01-01"  # od kiedy jest lista publikacji; wcześniej nie da się odróżnić zwykłych dni
 TICKERS = {"DAX": "^GDAXI", "S&P 500": "ES=F", "Nasdaq 100": "NQ=F"}
 
 # (godzina lokalna, strefa, daty). Daty 2025 uwzględniają opóźnienia po shutdownie w USA.
@@ -170,7 +171,7 @@ def main():
             h1 = fetch(tk)
             h1.round(2).to_csv(f)
         print(lab, tk, len(h1), h1.index[0], h1.index[-1])
-        bars[lab] = to_4h(h1)
+        bars[lab] = to_4h(h1[h1.index >= pd.Timestamp(START, tz=TZ)])
     summ, cont, det, (fed, gaps, sess), (d0, d1) = analyse(bars, event_times())
     det.to_csv(out / "zdarzenia.csv", index=False)
     md = ["# Dane makro a DAX i indeksy USA – świece 4H", "",
